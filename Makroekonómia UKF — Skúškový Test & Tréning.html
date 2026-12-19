@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Makroekonómia UKF — Skúškový Test & Tréning</title>
+<style>
+  :root {
+    --ukf-green: #146c43;
+    --ukf-green-dark: #0d4b2e;
+    --ukf-green-light: #e8f5ee;
+    --ukf-green-border: #b7dec9;
+    --bg-main: #f4f7f5;
+    --bg-card: #ffffff;
+    --text-main: #1a2420;
+    --text-muted: #55655e;
+    --border-color: #dce5e0;
+    --ok-bg: #e6f6ed;
+    --ok-border: #28a745;
+    --ok-text: #145a28;
+    --err-bg: #fdeaea;
+    --err-border: #dc3545;
+    --err-text: #841c26;
+    --warn-bg: #fff8e6;
+    --warn-border: #f0ad4e;
+    --radius: 12px;
+    --shadow: 0 2px 10px rgba(15, 45, 30, 0.06);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.5;
+  }
+
+  /* Layout */
+  .app-shell {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar Menu */
+  .sidebar {
+    width: 310px;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 40;
+    transition: transform 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .sidebar-header {
+    background: linear-gradient(135deg, var(--ukf-green-dark), var(--ukf-green));
+    color: #fff;
+    padding: 18px 20px;
+  }
+
+  .sidebar-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.18);
+    padding: 3px 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+  }
+
+  .sidebar-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .sidebar-sub {
+    margin: 4px 0 0;
+    font-size: 12px;
+    opacity: 0.88;
+  }
+
+  .menu-block {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .menu-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Variant Buttons */
+  .variant-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .variant-btn {
+    width: 100%;
+    text-align: left;
+    background: #f8faf9;
+    border: 1.5px solid var(--border-color);
+    border-radius: 9px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+
+  .variant-btn:hover {
+    border-color: var(--ukf-green);
+    background: var(--ukf-green-light);
+  }
+
+  .variant-btn.active {
+    background: var(--ukf-green-light);
+    border-color: var(--ukf-green);
+    box-shadow: 0 0 0 1px var(--ukf-green);
+  }
+
+  .variant-btn-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text-main);
+  }
+
+  .variant-btn.active .variant-btn-top {
+    color: var(--ukf-green-dark);
+  }
+
+  .variant-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: #e2ebe6;
+    color: #2d4238;
+  }
+
+  .variant-btn.active .variant-tag {
+    background: var(--ukf-green);
+    color: #fff;
+  }
+
+  .variant-desc {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Section Filter Pills */
+  .section-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sec-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+
+  .sec-btn:hover {
+    background: #f0f5f2;
+  }
+
+  .sec-btn.active {
+    background: var(--ukf-green);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .sec-count {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: #e7eeea;
+    color: #364940;
+    font-weight: 600;
+  }
+
+  .sec-btn.active .sec-count {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+
+  /* Mode Switch & Toggles */
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #edf2ef;
+    padding: 3px;
+    border-radius: 9px;
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    padding: 7px 6px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+
+  .mode-btn.active {
+    background: #fff;
+    color: var(--ukf-green-dark);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 8px;
+    background: #f8faf9;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .toggle-row input {
+    accent-color: var(--ukf-green);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  /* Question Navigator Grid */
+  .q-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+  }
+
+  .q-dot {
+    aspect-ratio: 1;
+    border: 1px solid var(--border-color);
+    background: #f8faf9;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: 0.12s;
+  }
+
+  .q-dot:hover {
+    border-color: var(--ukf-green);
+  }
+
+  .q-dot.answered {
+    background: #dbece3;
+    border-color: #7bb898;
+    color: var(--ukf-green-dark);
+  }
+
+  .q-dot.correct {
+    background: var(--ok-border);
+    border-color: var(--ok-border);
+    color: #fff;
+  }
+
+  .q-dot.incorrect {
+    background: var(--err-border);
+    border-color: var(--err-border);
+    color: #fff;
+  }
+
+  /* Menu Action Buttons */
+  .menu-actions {
+    padding: 14px 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .btn-primary {
+    background: var(--ukf-green);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+
+  .btn-primary:hover {
+    background: var(--ukf-green-dark);
+  }
+
+  .btn-secondary {
+    background: #fff;
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+
+  .btn-secondary:hover {
+    background: #f0f4f2;
+  }
+
+  /* Main Area */
+  .main-area {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    padding: 12px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .mobile-menu-btn {
+    display: none;
+    background: var(--ukf-green);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .exam-title-wrap h2 {
+    margin: 0;
+    font-size: 16.5px;
+    color: var(--text-main);
+  }
+
+  .exam-title-wrap p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .stat-pill {
+    background: #f2f6f4;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .progress-wrap {
+    width: 120px;
+    height: 7px;
+    background: #dfe7e3;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--ukf-green);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  /* Content Container */
+  .content-container {
+    max-width: 900px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 22px 24px 60px;
+  }
+
+  /* Result Banner */
+  .result-banner {
+    display: none;
+    background: var(--bg-card);
+    border: 2px solid var(--ukf-green);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .result-banner.visible {
+    display: block;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .result-box {
+    background: #f6faf8;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .result-box-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ukf-green-dark);
+  }
+
+  .result-box-lbl {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Section Header */
+  .section-card-header {
+    margin: 24px 0 12px;
+    padding: 12px 16px;
+    background: var(--ukf-green-light);
+    border-left: 4px solid var(--ukf-green);
+    border-radius: 8px;
+  }
+
+  .section-card-header:first-child {
+    margin-top: 0;
+  }
+
+  .section-card-header h3 {
+    margin: 0;
+    font-size: 15.5px;
+    color: var(--ukf-green-dark);
+  }
+
+  .section-card-header p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  /* Question Card */
+  .q-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s;
+  }
+
+  .q-card.state-correct {
+    border-color: var(--ok-border);
+    background: #fbfefc;
+  }
+
+  .q-card.state-incorrect {
+    border-color: var(--err-border);
+    background: #fffcfc;
+  }
+
+  .q-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .q-num-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef4f1;
+    color: var(--ukf-green-dark);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+
+  .q-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0;
+    flex: 1;
+  }
+
+  .q-pts {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .ru-translation {
+    display: none;
+    font-size: 13px;
+    color: #3d5248;
+    background: #f3f7f5;
+    padding: 7px 10px;
+    border-radius: 7px;
+    margin-bottom: 12px;
+    border-left: 3px solid #8eb8a2;
+  }
+
+  body.show-ru .ru-translation {
+    display: block;
+  }
+
+  /* Part 1: Ano / Nie */
+  .yn-group {
+    display: flex;
+    gap: 10px;
+  }
+
+  .yn-btn {
+    flex: 1;
+    max-width: 140px;
+    padding: 9px 14px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 9px;
+    background: #f9fbfa;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.15s;
+  }
+
+  .yn-btn:hover {
+    border-color: var(--ukf-green);
+    background: var(--ukf-green-light);
+  }
+
+  .yn-btn.selected {
+    background: var(--ukf-green);
+    border-color: var(--ukf-green);
+    color: #fff;
+  }
+
+  /* Part 2: ABCD */
+  .abcd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .abcd-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 9px;
+    background: #fafcfb;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.15s;
+  }
+
+  .abcd-opt:hover {
+    border-color: var(--ukf-green);
+    background: var(--ukf-green-light);
+  }
+
+  .abcd-opt.selected {
+    border-color: var(--ukf-green);
+    background: var(--ukf-green-light);
+    font-weight: 600;
+  }
+
+  .abcd-opt.opt-correct {
+    border-color: var(--ok-border);
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    font-weight: 600;
+  }
+
+  .abcd-opt.opt-wrong {
+    border-color: var(--err-border);
+    background: var(--err-bg);
+    color: var(--err-text);
+  }
+
+  .abcd-letter {
+    font-weight: 700;
+    color: var(--ukf-green-dark);
+    min-width: 20px;
+  }
+
+  /* Part 3: Fill in the blank */
+  .fill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .text-input {
+    flex: 1;
+    min-width: 220px;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text-main);
+    background: #fff;
+  }
+
+  .text-input:focus {
+    outline: none;
+    border-color: var(--ukf-green);
+    box-shadow: 0 0 0 3px rgba(20, 108, 67, 0.12);
+  }
+
+  /* Part 4: Practical Problems */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .calc-field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .open-textarea {
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13.5px;
+    resize: vertical;
+  }
+
+  .open-textarea:focus {
+    outline: none;
+    border-color: var(--ukf-green);
+  }
+
+  /* Per-question check button (Training mode) & Explanation Box */
+  .q-footer {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .btn-mini-check {
+    background: #eef5f1;
+    color: var(--ukf-green-dark);
+    border: 1px solid var(--ukf-green-border);
+    border-radius: 7px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .btn-mini-check:hover {
+    background: var(--ukf-green);
+    color: #fff;
+  }
+
+  .feedback-box {
+    display: none;
+    margin-top: 12px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .feedback-box.visible {
+    display: block;
+  }
+
+  .feedback-box.fb-ok {
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-border);
+    color: var(--ok-text);
+  }
+
+  .feedback-box.fb-err {
+    background: var(--err-bg);
+    border: 1px solid var(--err-border);
+    color: var(--err-text);
+  }
+
+  .feedback-box.fb-info {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: #5c4308;
+  }
+
+  .page-ref {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 25, 18, 0.45);
+    z-index: 35;
+  }
+
+  /* Responsive Mobile */
+  @media (max-width: 920px) {
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      transform: translateX(-100%);
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-backdrop.open {
+      display: block;
+    }
+
+    .mobile-menu-btn {
+      display: inline-flex;
+    }
+
+    .topbar {
+      padding: 10px 14px;
+    }
+
+    .content-container {
+      padding: 16px 14px 50px;
+    }
+  }
+</style>
+</head>
+<body class="show-ru">
+
+<div class="app-shell">
+  <!-- Backdrop for mobile drawer -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+  <!-- Separate Navigation Menu -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-badge">UKF v Nitre • Makroekonómia</span>
+      <h1 class="sidebar-title">Skúškový Test & Tréning</h1>
+      <p class="sidebar-sub">Podľa učebnice M. Levický (2023) a testu S22QH21</p>
+    </div>
+
+    <!-- 1. Variant Selector -->
+    <div class="menu-block">
+      <div class="menu-label">1. Výber variantu (Билеты)</div>
+      <div class="variant-list" id="variantList"></div>
+    </div>
+
+    <!-- 2. Section Navigation -->
+    <div class="menu-block">
+      <div class="menu-label">2. Časti testu (Разделы)</div>
+      <div class="section-nav" id="sectionNav"></div>
+    </div>
+
+    <!-- 3. Mode & Helpers -->
+    <div class="menu-block">
+      <div class="menu-label">3. Režim práce (Режим)</div>
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="modeTrainBtn" onclick="setMode('train')">Tréning</button>
+        <button type="button" class="mode-btn" id="modeExamBtn" onclick="setMode('exam')">Skúška (45m)</button>
+      </div>
+      <label class="toggle-row">
+        <span>Перевод и пояснения (RU)</span>
+        <input type="checkbox" id="ruToggle" checked onchange="toggleRu(this.checked)">
+      </label>
+    </div>
+
+    <!-- 4. Question Navigator Map -->
+    <div class="menu-block">
+      <div class="menu-label">
+        <span>4. Mapa otázok</span>
+        <span id="navAnsweredLabel">0 / 32</span>
+      </div>
+      <div class="q-grid" id="qGrid"></div>
+    </div>
+
+    <!-- 5. Actions -->
+    <div class="menu-actions">
+      <button type="button" class="btn-primary" onclick="gradeAll()">Vyhodnotiť test (Проверить всё)</button>
+      <button type="button" class="btn-secondary" onclick="resetVariant()">Resetovať variant (Сбросить)</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="mobile-menu-btn" onclick="toggleSidebar(true)">
+          ☰ Menu
+        </button>
+        <div class="exam-title-wrap">
+          <h2 id="activeVariantTitle">Originál S22QH21</h2>
+          <p id="activeVariantSub">Reálne skúškové zadanie • 32 úloh • max. 35 bodov</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="stat-pill" id="timerPill" style="display:none;">
+          ⏱ <span id="timerText">45:00</span>
+        </div>
+        <div class="stat-pill">
+          <span id="progressText">0 / 32</span>
+          <div class="progress-wrap">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content-container">
+      <!-- Grading Result Banner -->
+      <section class="result-banner" id="resultBanner">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; font-size:18px; color:var(--ukf-green-dark);">Výsledok hodnotenia (Итог теста)</h3>
+          <span id="passStatusBadge" style="font-weight:700; font-size:13px; padding:4px 10px; border-radius:7px;"></span>
+        </div>
+        <div class="result-grid">
+          <div class="result-box">
+            <div class="result-box-val" id="resPoints">0 / 35</div>
+            <div class="result-box-lbl">Získané body (Баллы)</div>
+          </div>
+          <div class="result-box">
+            <div class="result-box-val" id="resPercent">0 %</div>
+            <div class="result-box-lbl">Úspešnosť (Процент)</div>
+          </div>
+          <div class="result-box">
+            <div class="result-box-val" id="resGrade">FX</div>
+            <div class="result-box-lbl">Známka UKF (Оценка)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Questions Container -->
+      <div id="questionsHost"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const EXAM_VARIANTS = {
+  orig: {
+    id: 'orig',
+    shortName: 'Originál S22QH21',
+    tag: 'Билет',
+    title: 'Skúškový test S22QH21 (Originál + rozbor)',
+    subtitle: 'Точные задания со скана экзамена и разбор ловушек • 35 bodov',
+    yn: [
+      {
+        sk: 'HDP je ukazovateľ, ktorý zohľadňuje územný princíp, teda zahŕňa produkciu vyrobenú na území daného štátu.',
+        ru: 'ВВП — это показатель, учитывающий территориальный принцип, то есть включающий продукцию, произведённую на территории данного государства.',
+        ans: 'ano',
+        exp: 'Верно (Áno). ВВП (HDP) измеряет выпуск факторов производства на территории страны независимо от их национальной принадлежности (в отличие от ВНП / HNP).',
+        ref: 'Kapitola 2, str. 19'
+      },
+      {
+        sk: 'Pri funkcii agregátnej ponuky má vzťah medzi vývojom cenovej hladiny a objemom produktu charakter nepriamej závislosti.',
+        ru: 'В функции совокупного предложения (AS) связь между уровнем цен и объёмом выпуска носит характер обратной зависимости.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Кривая совокупного предложения (AS) имеет возрастающий наклон: зависимость между уровнем цен и предлагаемым выпуском прямая (priamo úmerný vzťah). Обратная зависимость — у совокупного спроса (AD).',
+        ref: 'Kapitola 3, str. 27'
+      },
+      {
+        sk: 'Krivka agregátnej ponuky nemôže byť vertikálna.',
+        ru: 'Кривая совокупного предложения (AS) не может быть вертикальной.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). В долгосрочном периоде (классическая модель AS) кривая совокупного предложения вертикальна на уровне потенциального ВВП.',
+        ref: 'Kapitola 3, str. 27'
+      },
+      {
+        sk: 'Podľa Keynesa je spotreba funkciou úspor.',
+        ru: 'Согласно Кейнсу, потребление является функцией сбережений.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Потребление является функцией располагаемого дохода: C = f(Y).',
+        ref: 'Kapitola 4, str. 31–32'
+      },
+      {
+        sk: 'Z dlhodobého hľadiska sa ekonomický rast prejavuje nárastom reálneho HDP.',
+        ru: 'В долгосрочной перспективе экономический рост проявляется в увеличении реального ВВП.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Экономический рост выражается в приросте реального ВВП и расширении потенциального продукта.',
+        ref: 'Kapitola 5, str. 39'
+      },
+      {
+        sk: 'Subjektom hospodárskej politiky je národné hospodárstvo.',
+        ru: 'Субъектом экономической политики является национальное хозяйство.',
+        ans: 'nie',
+        exp: 'Неверно (Nie) — частая экзаменационная ловушка! Национальное хозяйство (národné hospodárstvo) — это ОБЪЕКТ экономической политики, а главным СУБЪЕКТОМ является государство (štát).',
+        ref: 'Kapitola 9, str. 77'
+      },
+      {
+        sk: 'Investície podnikov sa zvyšujú vtedy, keď rastie úroková miera.',
+        ru: 'Инвестиции предприятий увеличиваются тогда, когда растёт процентная ставка.',
+        ans: 'nie',
+        exp: 'Неверно (Nie) — именно здесь в скане была ошибка! Высокая процентная ставка удорожает кредиты, поэтому инвестиции при росте ставки ПАДАЮТ (обратная зависимость).',
+        ref: 'Kapitola 4, str. 35'
+      },
+      {
+        sk: 'V súčasnosti na Slovensku funguje dvojstupňový bankový systém.',
+        ru: 'В настоящее время в Словакии функционирует двухуровневая банковская система.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Первый уровень — центральный банк (NBS / Eurosystém), второй — коммерческие банки.',
+        ref: 'Kapitola 11, str. 93'
+      },
+      {
+        sk: 'Rast agregátneho dopytu podporuje expanzívna monetárna politika.',
+        ru: 'Рост совокупного спроса стимулирует экспансивная монетарная политика.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Снижая ставки и увеличивая денежную массу, ЦБ стимулирует кредитование, инвестиции, потребление и совокупный спрос (AD).',
+        ref: 'Kapitola 11, str. 97'
+      },
+      {
+        sk: 'Medzi priame dane patrí daň z pridanej hodnoty.',
+        ru: 'К прямым налогам относится налог на добавленную стоимость (НДС / DPH).',
+        ans: 'nie',
+        exp: 'Неверно (Nie). НДС (DPH) и акцизы — это косвенные налоги (nepriame dane), включённые в цену товаров.',
+        ref: 'Kapitola 10, str. 84'
+      },
+      {
+        sk: 'Príjmy a výdavky štátu na investície zachycuje bežný štátny rozpočet.',
+        ru: 'Доходы и расходы государства на инвестиции отражает текущий государственный бюджет (bežný štátny rozpočet).',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Инвестиционные доходы и расходы государства отражает КАПИТАЛЬНЫЙ бюджет (kapitálový štátny rozpočet).',
+        ref: 'Kapitola 10, str. 84'
+      },
+      {
+        sk: 'Opakom inflácie je deflácia.',
+        ru: 'Противоположностью инфляции является дефляция.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Инфляция — устойчивый рост общего уровня цен, дефляция — его устойчивое снижение.',
+        ref: 'Kapitola 8, str. 67'
+      }
+    ],
+    abcd: [
+      {
+        sk: 'Z hľadiska dostupnosti poznáme statky:',
+        ru: 'С точки зрения доступности блага делятся на:',
+        opts: ['Hmotné a nehmotné', 'Verejné a súkromné', 'Voľné a ekonomické', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c) Voľné a ekonomické (свободные и экономические/редкие блага).',
+        ref: 'Kapitola 1, str. 11'
+      },
+      {
+        sk: 'Podľa Keynesa je hlavným nástrojom na reguláciu spotreby:',
+        ru: 'Согласно Кейнсу, главным инструментом регулирования потребления является:',
+        opts: ['Nič – trh sa reguluje sám', 'Úroková miera', 'Nezamestnanosť', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna. В учебнике прямо указано: «Podľa Keynesa je hlavným nástrojom na reguláciu spotreby štátny rozpočet» (государственный бюджет).',
+        ref: 'Kapitola 4, str. 32'
+      },
+      {
+        sk: 'Ktorý z nasledujúcich výrokov predstavuje „pozitívnu ekonómiu“?',
+        ru: 'Какое из следующих утверждений относится к «позитивной экономике»?',
+        opts: ['Nezamestnanosť by mala byť nižšia.', 'Miera inflácie v minulom roku dosiahla 3 %.', 'Bohatí by mali platiť vyššie dane.', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b). Позитивная экономика описывает факты такими, какие они есть («инфляция составила 3 %»), без оценочных слов «должна быть / следовало бы» (malo by byť).',
+        ref: 'Kapitola 1, str. 13'
+      },
+      {
+        sk: 'Minimálna mzda na Slovensku je od 1. 1. 2026:',
+        ru: 'Минимальная зарплата в Словакии с 1.01.2026 составляет:',
+        opts: ['915 €', '1 000 €', 'Minimálna mzda nie je zákonom stanovená', 'Žiadna z odpovedí nie je správna'],
+        ans: 0,
+        exp: 'Правильно a) 915 € (в оригинальном тесте от января 2026 г.). Примечание: с 1.1.2027 минимальная зарплата в СР повышена до 972 €.',
+        ref: 'Reálie SR (2026)'
+      },
+      {
+        sk: 'Štátny rozpočet SR na tento rok je:',
+        ru: 'Государственный бюджет СР на этот год является:',
+        opts: ['Prebytkový', 'Schodkový', 'Vyrovnaný', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Schodkový (дефицитным — расходы превышают доходы).',
+        ref: 'Kapitola 10, str. 85'
+      },
+      {
+        sk: 'Teóriu komparatívnych výhod v medzinárodnom obchode formuloval:',
+        ru: 'Теорию сравнительных преимуществ в международной торговле сформулировал:',
+        opts: ['Adam Smith', 'David Ricardo', 'Karl Marx', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) David Ricardo. Адам Смит сформулировал теорию абсолютных преимуществ.',
+        ref: 'Kapitola 12, str. 103'
+      },
+      {
+        sk: 'Ak infláciu vyvolávajú zmeny v zložkách agregátneho dopytu, hovoríme o:',
+        ru: 'Если инфляцию вызывают изменения в компонентах совокупного спроса, мы говорим о:',
+        opts: ['Vybilancovanej inflácii', 'Cválajúcej inflácii', 'Nákladovej inflácii', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna — это инфляция спроса (dopytová inflácia / inflácia ťahaná dopytom).',
+        ref: 'Kapitola 8, str. 70'
+      },
+      {
+        sk: 'Na meranie výšky inflácie neslúži:',
+        ru: 'Для измерения уровня инфляции НЕ служит:',
+        opts: ['Index cien priemyselných výrobcov', 'Deflátor HDP', 'Index spotrebiteľských cien', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna — все три индекса (PPI, дефлятор ВВП, CPI) используются для измерения инфляции.',
+        ref: 'Kapitola 8, str. 68–69'
+      },
+      {
+        sk: 'Najvyšším cieľom hospodárskej politiky je:',
+        ru: 'Высшей целью экономической политики является:',
+        opts: ['Dosiahnutie prirodzenej miery nezamestnanosti', 'Maximalizácia spoločenského blahobytu', 'Dosiahnuť strednodobo infláciu na úrovni 3 %', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Maximalizácia spoločenského blahobytu (максимизация общественного благосостояния).',
+        ref: 'Kapitola 9, str. 75'
+      },
+      {
+        sk: 'Zásada ceteris paribus, ktorú nesmieme pri ekonomickej analýze ignorovať, znamená:',
+        ru: 'Принцип ceteris paribus, который нельзя игнорировать при экономическом анализе, означает:',
+        opts: ['Ostatné premenné nezmenené', 'Nemožno usudzovať časť za celok', 'Predpoklad, že nejaká udalosť zapríčinila ďalšiu preto, lebo k nej došlo skôr', 'Žiadna z odpovedí nie je správna'],
+        ans: 0,
+        exp: 'Правильно a) Ostatné premenné nezmenené («при прочих равных условиях»). Вариант b) — omyl z kompozície, вариант c) — post hoc, ergo propter hoc.',
+        ref: 'Kapitola 1, str. 14'
+      }
+    ],
+    fill: [
+      {
+        sk: 'Za zakladateľa modernej makroekonómie sa považuje .............................. .',
+        ru: 'Основателем современной макроэкономики считается ...',
+        canonical: 'John Maynard Keynes',
+        accepted: ['john maynard keynes', 'keynes', 'j m keynes', 'jm keynes'],
+        exp: 'John Maynard Keynes (1883–1946), автор труда «Общая теория занятости, процента и денег» (1936).',
+        ref: 'Kapitola 1, str. 9, 12'
+      },
+      {
+        sk: 'Pomer medzi prírastkom spotreby a prírastkom dôchodku sa nazýva .............................. .',
+        ru: 'Отношение прироста потребления к приросту дохода называется ...',
+        canonical: 'hraničný sklon k spotrebe',
+        accepted: ['hranicny sklon k spotrebe', 'mpc', 'marginalny sklon k spotrebe'],
+        exp: 'Hraničný sklon k spotrebe (MPC = ΔC / ΔY).',
+        ref: 'Kapitola 4, str. 33'
+      },
+      {
+        sk: 'Koeficient, ktorý udáva, o koľko sa zvýši dôchodok, ak sa zvýšia investície, sa nazýva investičný .............................. .',
+        ru: 'Коэффициент, показывающий, насколько вырастет доход при росте инвестиций, называется инвестиционный ...',
+        canonical: 'multiplikátor',
+        accepted: ['multiplikator', 'investicny multiplikator'],
+        exp: 'Investičný multiplikátor: k = 1 / (1 − MPC).',
+        ref: 'Kapitola 4, str. 35'
+      },
+      {
+        sk: 'Ekonomický cyklus tvoria ohraničujúce body, a to .............................. .',
+        ru: 'Экономический цикл образуют граничные точки, а именно ... (два слова)',
+        canonical: 'vrchol a dno',
+        accepted: ['vrchol a dno', 'dno a vrchol', 'vrchol dno', 'dno vrchol'],
+        exp: 'Граничные точки (фазы) цикла: vrchol (пик/бум) и dno (дно/депрессия). Промежуточные фазы: recesia и expanzia.',
+        ref: 'Kapitola 5, str. 43'
+      },
+      {
+        sk: 'Rozdiel medzi príjmami a výdajmi štátneho rozpočtu sa nazýva .............................. .',
+        ru: 'Разница между доходами и расходами государственного бюджета называется ...',
+        canonical: 'saldo (alebo schodok)',
+        accepted: ['saldo', 'saldo statneho rozpoctu', 'schodok', 'deficit', 'prebytok'],
+        exp: 'В учебнике (str. 85): «Rozdiel medzi príjmami a výdavkami štátneho rozpočtu predstavuje saldo rozpočtu» (на экзамене преподаватель также засчитывал «schodok»).',
+        ref: 'Kapitola 10, str. 85'
+      },
+      {
+        sk: 'Ak miera inflácie v krajine dosahuje 5 %, túto infláciu na základe rýchlosti rastu cien nazývame .............................. infláciou.',
+        ru: 'Если уровень инфляции в стране достигает 5 %, такую инфляцию по темпу роста цен мы называем ... инфляцией.',
+        canonical: 'miernou',
+        accepted: ['miernou', 'mierna'],
+        exp: 'Mierna inflácia (умеренная инфляция) — от 1 до 9 % в год.',
+        ref: 'Kapitola 8, str. 68'
+      },
+      {
+        sk: 'Inflácia v súčasnosti dosahuje na Slovensku (2026) približne ............ % a miera nezamestnanosti (ŠÚ SR) je približne ............ % (napr. 3,8 a 5,6).',
+        ru: 'Текущая инфляция в Словакии (2026) составляет около ... %, а уровень безработицы (ŠÚ SR) около ... %.',
+        canonical: '3,8 % a 5,6 % (alebo 2,4 % v novembri 2026)',
+        accepted: ['3 8 a 5 6', '3 7 a 5 6', '3 9 a 5 6', '2 4 a 5 6', '3 8 5 6', '2 4 5 6', '3 7 5 5', '3 5 a 5 5'],
+        exp: 'В январе 2026 г. на билете преподаватель отметил 3,7–3,9 % инфляции и 5,6 % безработицы (с допуском ±5 %). В конце 2026 г. годовая инфляция снизилась к ~2,4–3,8 %, безработица VZPS ~5,6 %.',
+        ref: 'Aktuálne makroúdaje SR'
+      }
+    ],
+    calc: [
+      {
+        type: 'numeric',
+        sk: 'Vypočítajte mieru nezamestnanosti v krajine (v %), ak je počet nezamestnaných 174 366 osôb a počet zamestnaných 2 265 432 osôb. (Úloha z učebnice, str. 66)',
+        ru: 'Рассчитайте уровень безработицы в стране (в %), если число безработных равно 174 366 чел., а занятых — 2 265 432 чел.',
+        fields: [
+          { label: 'Miera nezamestnanosti u (%)', answer: 7.15, tol: 0.1 }
+        ],
+        exp: 'Pracovná sila = 174 366 + 2 265 432 = 2 439 798 osôb. Miera nezamestnanosti u = (174 366 / 2 439 798) × 100 = 7,15 %.',
+        ref: 'Kapitola 7, str. 61, 66'
+      },
+      {
+        type: 'numeric',
+        sk: 'Index spotrebiteľských cien (CPI) dosiahol v prvom roku 106,52 % a v druhom roku narástol na 111,64 %. Vypočítajte mieru inflácie v druhom roku (v %). (Úloha z učebnice, str. 74)',
+        ru: 'Индекс потребительских цен (CPI) в 1-й год составил 106,52 %, а во 2-й год вырос до 111,64 %. Рассчитайте темп инфляции во 2-й год (в %).',
+        fields: [
+          { label: 'Miera inflácie (%)', answer: 4.81, tol: 0.1 }
+        ],
+        exp: 'Miera inflácie = ((111,64 − 106,52) / 106,52) × 100 = (5,12 / 106,52) × 100 = 4,81 %.',
+        ref: 'Kapitola 8, str. 74'
+      },
+      {
+        type: 'open',
+        sk: 'Vysvetlite rozdiel medzi nominálnym HDP a reálnym HDP.',
+        ru: 'Объясните разницу между номинальным ВВП и реальным ВВП.',
+        rubric: 'Nominálny HDP je vyjadrený v bežných trhových cenách daného roka (odráža zmeny množstva aj cien). Reálny HDP je vyjadrený v stálych cenách bázického roka — vylučuje vplyv inflácie (zmeny cenovej hladiny) a meria skutočný fyzický objem produkcie.',
+        ref: 'Kapitola 2, str. 19'
+      }
+    ]
+  },
+
+  varA: {
+    id: 'varA',
+    shortName: 'Variant A',
+    tag: 'Вариант A',
+    title: 'Skúškový test — Variant A (Základy a politiky)',
+    subtitle: 'Пробный вариант №1 • Все 12 глав учебника • max. 35 bodov',
+    yn: [
+      {
+        sk: 'Normatívna ekonómia sa zaoberá analýzou faktov a údajov a skúma ekonomické javy také, aké skutočne sú.',
+        ru: 'Нормативная экономика занимается анализом фактов и данных и изучает экономические явления такими, какие они есть на самом деле.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Факты изучает ПОЗИТИВНАЯ экономика; нормативная содержит этические и оценочные суждения («как должно быть»).',
+        ref: 'Kapitola 1, str. 13'
+      },
+      {
+        sk: 'Hrubý národný produkt (HNP) zohľadňuje národný princíp, teda zahŕňa produkciu vyrobenú národnými výrobnými faktormi bez ohľadu na to, na území ktorého štátu pôsobia.',
+        ru: 'Валовой национальный продукт (ВНП / HNP) учитывает национальный принцип, т. е. включает продукцию, созданную национальными факторами производства независимо от территории.',
+        ans: 'ano',
+        exp: 'Верно (Áno). ВНП привязан к резидентству владельцев факторов производства.',
+        ref: 'Kapitola 2, str. 19–20'
+      },
+      {
+        sk: 'Do výpočtu HDP sa zahŕňa aj hodnota medziproduktov, aby sa presne vyčíslil celkový obrat všetkých podnikov v ekonomike.',
+        ru: 'В расчёт ВВП включается также стоимость промежуточных продуктов (межпродуктов).',
+        ans: 'nie',
+        exp: 'Неверно (Nie). В ВВП включаются только конечные товары и услуги (finálne statky), чтобы избежать двойного счёта (dvojnásobné započítavanie).',
+        ref: 'Kapitola 2, str. 19–20'
+      },
+      {
+        sk: 'Krivka agregátneho dopytu má klesajúci priebeh, pretože medzi úrovňou cenovej hladiny a objemom dopytovaného reálneho produktu je nepriama závislosť.',
+        ru: 'Кривая совокупного спроса (AD) имеет нисходящий вид, так как между уровнем цен и объёмом спроса на реальный продукт существует обратная зависимость.',
+        ans: 'ano',
+        exp: 'Верно (Áno). При росте уровня цен величина совокупного спроса снижается.',
+        ref: 'Kapitola 3, str. 25–26'
+      },
+      {
+        sk: 'Súčet hraničného sklonu k spotrebe (MPC) a hraničného sklonu k úsporám (MPS) sa vždy rovná nule.',
+        ru: 'Сумма предельной склонности к потреблению (MPC) и предельной склонности к сбережению (MPS) всегда равна нулю.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Каждый дополнительный евро дохода либо потребляется, либо сберегается: MPC + MPS = 1.',
+        ref: 'Kapitola 4, str. 33'
+      },
+      {
+        sk: 'Intenzívny ekonomický rast je založený na zapájaní dodatočného množstva výrobných faktorov s rovnakými kvalitatívnymi charakteristikami.',
+        ru: 'Интенсивный экономический рост основан на вовлечении дополнительного количества факторов производства с прежними качественными характеристиками.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Это описание ЭКСТЕНСИВНОГО (количественного) роста. Интенсивный рост опирается на качественные факторы и рост производительности труда.',
+        ref: 'Kapitola 5, str. 40'
+      },
+      {
+        sk: 'Podľa kvantitatívnej teórie peňazí (rovnica výmeny M × V = P × Y) vyvolá rast množstva peňazí v obehu pri nezmenenej rýchlosti obehu a reálnom produkte rast cenovej hladiny.',
+        ru: 'Согласно количественной теории денег (уравнение обмена M × V = P × Y), рост денежной массы при неизменной скорости обращения и реальном выпуске вызывает рост уровня цен.',
+        ans: 'ano',
+        exp: 'Верно (Áno). При постоянных V и Y рост M прямо пропорционально ведёт к росту P.',
+        ref: 'Kapitola 6, str. 53'
+      },
+      {
+        sk: 'Okunov zákon vyjadruje vzťah, podľa ktorého každému dvojpercentnému poklesu skutočného HDP oproti potenciálnemu HDP zodpovedá rast miery nezamestnanosti o 1 percentuálny bod.',
+        ru: 'Закон Оукена гласит, что каждому снижению фактического ВВП на 2 % относительно потенциального соответствует рост безработицы на 1 процентный пункт.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Точная формулировка закона Оукена из главы 7.',
+        ref: 'Kapitola 7, str. 61'
+      },
+      {
+        sk: 'Stagflácia predstavuje stav, keď v ekonomike klesá cenová hladina a zároveň rastie reálny produkt.',
+        ru: 'Стагфляция — это состояние, при котором уровень цен падает, а реальный продукт растёт.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Стагфляция — это сочетание стагнации производства (нулевого роста/спада) и инфляционного роста цен.',
+        ref: 'Kapitola 8, str. 68'
+      },
+      {
+        sk: 'Objektom hospodárskej politiky je štát a hlavným subjektom hospodárskej politiky je národné hospodárstvo.',
+        ru: 'Объектом экономической политики является государство, а главным субъектом — национальное хозяйство.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Наоборот: объект — национальное хозяйство, субъект — государство.',
+        ref: 'Kapitola 9, str. 77'
+      },
+      {
+        sk: 'Ak vláda neschváli zákon o štátnom rozpočte na nasledujúci rok do 31. decembra bežného roka, štát sa od 1. januára dostáva do rozpočtového provizória.',
+        ru: 'Если закон о госбюджете на следующий год не принят до 31 декабря, с 1 января государство переходит в режим бюджетного провизория.',
+        ans: 'ano',
+        exp: 'Верно (Áno). В период rozpočtové provizórium расходы и доходы регулируются законом о бюджете предыдущего года.',
+        ref: 'Kapitola 10, str. 84'
+      },
+      {
+        sk: 'Apreciácia (zhodnotenie) domácej meny spôsobuje, že domáce tovary sa stávajú pre zahraničie lacnejšími a podporuje sa tým export.',
+        ru: 'Апрециация (укрепление) национальной валюты делает отечественные товары дешевле для иностранцев и стимулирует экспорт.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Укрепление валюты делает отечественные товары ДОРОЖЕ для иностранцев (тормозит экспорт), а импорт — дешевле. Стимулирует экспорт девальвация/депрециация.',
+        ref: 'Kapitola 12, str. 106'
+      }
+    ],
+    abcd: [
+      {
+        sk: 'Ktorý z uvedených pojmov označuje ekonomický omyl, pri ktorom predpokladáme, že to, čo platí pre časť ekonomického systému, platí automaticky aj pre celok?',
+        ru: 'Какой термин обозначает логическую ошибку, при которой предполагается, что верное для части системы автоматически верно для целого?',
+        opts: ['Post hoc, ergo propter hoc', 'Ceteris paribus', 'Omyl z kompozície', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c) Omyl z kompozície (ошибка композиции).',
+        ref: 'Kapitola 1, str. 14'
+      },
+      {
+        sk: 'Ak od hrubého domáceho produktu (HDP) odpočítame amortizáciu (odpisy), získame:',
+        ru: 'Если из валового внутреннего продукта (HDP) вычесть амортизацию, мы получим:',
+        opts: ['Hrubý národný produkt (HNP)', 'Čistý domáci produkt (ČDP)', 'Čistý ekonomický blahobyt (NEW)', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Čistý domáci produkt (ČDP = HDP − amortizácia).',
+        ref: 'Kapitola 2, str. 20'
+      },
+      {
+        sk: 'Ktorý faktor spôsobí posun krivky agregátnej ponuky (AS) doprava (rast agregátnej ponuky)?',
+        ru: 'Какой фактор вызовет сдвиг кривой совокупного предложения (AS) вправо (рост AS)?',
+        opts: ['Zvýšenie cien surovín a energií', 'Zvýšenie daňového zaťaženia podnikov', 'Technologické inovácie zvyšujúce produktivitu práce', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c). Рост цен сырья и налогов сдвигает AS влево, а технологические инновации — вправо.',
+        ref: 'Kapitola 3, str. 28; Kapitola 5, str. 44'
+      },
+      {
+        sk: 'Autorom teórie permanentného dôchodku, podľa ktorej spotreba závisí od minulého, bežného a budúceho očakávaného dôchodku, je:',
+        ru: 'Автором теории перманентного дохода является:',
+        opts: ['Franco Modigliani', 'James Duesenberry', 'John Maynard Keynes', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna. Автор теории перманентного дохода — Милтон Фридман (Milton Friedman). Модильяни — теория жизненного цикла, Дьюзенберри — теория относительного дохода.',
+        ref: 'Kapitola 4, str. 32'
+      },
+      {
+        sk: 'Minimálna mesačná mzda na Slovensku je od 1. 1. 2027 stanovená na úroveň:',
+        ru: 'Минимальная месячная зарплата в Словакии с 1.01.2027 установлена на уровне:',
+        opts: ['915 €', '972 €', '1 020 €', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) 972 € (в 2026 году было 915 €, с 1 января 2027 года — 972 €).',
+        ref: 'Aktuálna legislatíva SR'
+      },
+      {
+        sk: 'Nezamestnanosť, ktorá vzniká v dôsledku zmeny odvetvovej štruktúry ekonomiky a nesúladu medzi kvalifikáciou pracovníkov a požiadavkami nových miest, sa nazýva:',
+        ru: 'Безработица, возникающая из-за изменения отраслевой структуры экономики и несоответствия квалификации работников новым рабочим местам, называется:',
+        opts: ['Frikčná nezamestnanosť', 'Cyklická nezamestnanosť', 'Štrukturálna nezamestnanosť', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c) Štrukturálna nezamestnanosť (структурная безработица).',
+        ref: 'Kapitola 7, str. 59'
+      },
+      {
+        sk: 'Znižovanie miery rastu celkovej cenovej hladiny (spomalenie tempa inflácie) v ekonomike sa nazýva:',
+        ru: 'Снижение темпа роста общего уровня цен (замедление инфляции) называется:',
+        opts: ['Deflácia', 'Dezinflácia', 'Slumpflácia', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Dezinflácia. Дефляция — это отрицательная инфляция (снижение самого уровня цен).',
+        ref: 'Kapitola 8, str. 67'
+      },
+      {
+        sk: 'Medzi základné funkcie štátneho rozpočtu nepatrí:',
+        ru: 'К основным функциям государственного бюджета НЕ относится:',
+        opts: ['Alokačná funkcia', 'Rozdeľovacia funkcia', 'Stabilizačná funkcia', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna — все три функции (аллокационная, распределительная, стабилизационная) являются основными функциями госбюджета.',
+        ref: 'Kapitola 10, str. 83'
+      },
+      {
+        sk: 'Centrálnou bankou na Slovensku je Národná banka Slovenska, ktorá je súčasťou Eurosystému od:',
+        ru: 'Национальный банк Словакии (NBS) является частью Евросистемы с:',
+        opts: ['1. mája 2004', '1. januára 2009', '1. januára 1993', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) 1. januára 2009 (дата вступления Словакии в еврозону).',
+        ref: 'Kapitola 11, str. 93'
+      },
+      {
+        sk: 'Referenčné hodnoty Paktu stability a rastu EÚ pre deficit štátneho rozpočtu a verejný dlh sú stanovené maximálne na úrovni:',
+        ru: 'Референтные значения Пакта стабильности и роста ЕС для дефицита госбюджета и госдолга составляют максимум:',
+        opts: ['2 % HDP (deficit) a 50 % HDP (verejný dlh)', '3 % HDP (deficit) a 60 % HDP (verejný dlh)', '5 % HDP (deficit) a 80 % HDP (verejný dlh)', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) 3 % ВВП (дефицит) и 60 % ВВП (государственный долг).',
+        ref: 'Kapitola 10, str. 82'
+      }
+    ],
+    fill: [
+      {
+        sk: 'Základnými výrobnými faktormi v ekonómii sú práca, pôda (prírodné zdroje) a .............................. .',
+        ru: 'Основными факторами производства в экономике являются труд, земля (природные ресурсы) и ...',
+        canonical: 'kapitál',
+        accepted: ['kapital'],
+        exp: 'Три базовых фактора производства: práca, pôda, kapitál.',
+        ref: 'Kapitola 1, str. 10'
+      },
+      {
+        sk: 'Zložky agregátneho dopytu vyjadrujeme rovnicou AD = C + I + G + .............................. .',
+        ru: 'Компоненты совокупного спроса выражаются уравнением AD = C + I + G + ...',
+        canonical: 'NX (čistý export)',
+        accepted: ['nx', 'cisty export', 'cisty vyvoz'],
+        exp: 'NX (čistý export) = export − import.',
+        ref: 'Kapitola 3, str. 25'
+      },
+      {
+        sk: 'Striedanie vzostupných a zostupných fáz vývoja ekonomiky okolo dlhodobého trendu potenciálneho produktu sa nazýva .............................. .',
+        ru: 'Чередование подъёмов и спадов в развитии экономики вокруг долгосрочного тренда потенциального продукта называется ...',
+        canonical: 'ekonomický cyklus (hospodársky cyklus)',
+        accepted: ['ekonomicky cyklus', 'hospodarsky cyklus'],
+        exp: 'Ekonomický cyklus (или hospodársky cyklus).',
+        ref: 'Kapitola 5, str. 43'
+      },
+      {
+        sk: 'Peňažný agregát, ktorý zahŕňa najlikvidnejšie formy peňazí, teda obeživo a vklady na požiadanie (bežné účty), označujeme skratkou .............................. .',
+        ru: 'Денежный агрегат, включающий наиболее ликвидные формы денег (наличные и вклады до востребования), обозначается аббревиатурой ...',
+        canonical: 'M1',
+        accepted: ['m1'],
+        exp: 'Денежный агрегат M1 (транзакционные деньги).',
+        ref: 'Kapitola 6, str. 53'
+      },
+      {
+        sk: 'Spoločný orgán predstaviteľov vlády, podnikateľov (zamestnávateľov) a odborov, ktorý rokuje o zamestnanosti a minimálnej mzde, sa nazýva .............................. .',
+        ru: 'Совместный орган представителей правительства, работодателей и профсоюзов называется ...',
+        canonical: 'tripartita',
+        accepted: ['tripartita'],
+        exp: 'Tripartita (Hospodárska a sociálna rada SR).',
+        ref: 'Kapitola 7, str. 63'
+      },
+      {
+        sk: 'Úroková sadzba, za ktorú centrálna banka poskytuje úvery obchodným bankám, sa nazýva .............................. sadzba.',
+        ru: 'Процентная ставка, по которой центральный банк предоставляет кредиты коммерческим банкам, называется ... ставка.',
+        canonical: 'diskontná',
+        accepted: ['diskontna', 'refinancna'],
+        exp: 'Diskontná sadzba (в учебнике на str. 96 определена именно так).',
+        ref: 'Kapitola 11, str. 96'
+      },
+      {
+        sk: 'V súčasnosti (koniec roka 2026) dosahuje medziročná miera inflácie na Slovensku približne ............ % a miera nezamestnanosti (ŠÚ SR) približne ............ % (napr. 2,4 a 5,6).',
+        ru: 'В конце 2026 года годовая инфляция в Словакии составляет около ... %, а безработица (ŠÚ SR) — около ... %.',
+        canonical: '2,4 % a 5,6 %',
+        accepted: ['2 4 a 5 6', '2 4 5 6', '3 8 a 5 6', '2 5 a 5 6', '2 4 a 5 5'],
+        exp: 'В ноябре 2026 г. годовая инфляция в Словакии составила 2,4 %, а безработица по методике VZPS (ŠÚ SR) — 5,6 %.',
+        ref: 'Aktuálne dáta ŠÚ SR (2026)'
+      }
+    ],
+    calc: [
+      {
+        type: 'numeric',
+        sk: 'V krajine je zamestnaných 2 400 000 osôb a nezamestnaných je 150 000 osôb. Vypočítajte pracovnú silu (ekonomicky aktívne obyvateľstvo) a mieru nezamestnanosti (v %).',
+        ru: 'В стране занято 2 400 000 чел., безработных — 150 000 чел. Рассчитайте рабочую силу и уровень безработицы (в %).',
+        fields: [
+          { label: 'Pracovná sila (osôb)', answer: 2550000, tol: 1 },
+          { label: 'Miera nezamestnanosti (%)', answer: 5.88, tol: 0.1 }
+        ],
+        exp: 'Pracovná sila = 2 400 000 + 150 000 = 2 550 000 osôb. Miera nezamestnanosti = (150 000 / 2 550 000) × 100 = 5,88 %.',
+        ref: 'Kapitola 7, str. 61'
+      },
+      {
+        type: 'numeric',
+        sk: 'Hraničný sklon k spotrebe (MPC) v ekonomike je 0,8. Vypočítajte investičný multiplikátor a zistite, o koľko (v mil. €) sa zvýši celkový dôchodok (HDP), ak autonómne investície vzrastú o 200 mil. €.',
+        ru: 'Предельная склонность к потреблению (MPC) равна 0,8. Рассчитайте инвестиционный мультипликатор и прирост ВВП (в млн €) при росте автономных инвестиций на 200 млн €.',
+        fields: [
+          { label: 'Investičný multiplikátor (k)', answer: 5, tol: 0.05 },
+          { label: 'Prírastok HDP ΔY (mil. €)', answer: 1000, tol: 1 }
+        ],
+        exp: 'Multiplikátor k = 1 / (1 − 0,8) = 1 / 0,2 = 5. Prírastok HDP ΔY = 5 × 200 = 1 000 mil. €.',
+        ref: 'Kapitola 4, str. 35'
+      },
+      {
+        type: 'open',
+        sk: 'Uveďte tri základné nepriame nástroje menovej (monetárnej) politiky centrálnej banky a stručne vysvetlite, ako ich centrálna banka použije pri reštriktívnej menovej politike.',
+        ru: 'Назовите три основных косвенных инструмента монетарной политики ЦБ и кратко объясните, как ЦБ применяет их при рестриктивной политике.',
+        rubric: '1) Operácie na voľnom trhu — CB predáva štátne cenné papiere (odčerpáva peniaze z obehu). 2) Úrokové sadzby CB — CB zvyšuje základnú/diskontnú sadzbu (úvery zdražejú). 3) Povinné minimálne rezervy — CB zvyšuje mieru PMR (obmedzuje úverový potenciál bánk).',
+        ref: 'Kapitola 11, str. 96–97'
+      }
+    ]
+  },
+
+  varB: {
+    id: 'varB',
+    shortName: 'Variant B',
+    tag: 'Вариант B',
+    title: 'Skúškový test — Variant B (Školy, peniaze a banky)',
+    subtitle: 'Пробный вариант №2 • Углублённый фокус на теориях, инфляции и ЦБ • max. 35 bodov',
+    yn: [
+      {
+        sk: 'Predstavitelia merkantilizmu považovali za hlavný zdroj bohatstva krajiny pôdu a poľnohospodársku výrobu.',
+        ru: 'Представители меркантилизма считали главным источником богатства страны землю и сельскохозяйственное производство.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Землю считали источником богатства ФИЗИОКРАТЫ (Quesnay, Turgot). Меркантилисты делали ставку на внешнюю торговлю и приток драгоценных металлов.',
+        ref: 'Kapitola 1, str. 7–8'
+      },
+      {
+        sk: 'Nominálny HDP je vyjadrený v stálych cenách, čo znamená, že vylučuje vplyv zmeny cenovej hladiny.',
+        ru: 'Номинальный ВВП выражен в постоянных ценах, что исключает влияние изменения уровня цен.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). В постоянных ценах (v stálych cenách) измеряется РЕАЛЬНЫЙ ВВП. Номинальный измеряется в текущих рыночных ценах.',
+        ref: 'Kapitola 2, str. 19'
+      },
+      {
+        sk: 'Krivka agregátnej ponuky v dlhom období (klasický model) má vertikálny tvar na úrovni potenciálneho produktu.',
+        ru: 'Кривая совокупного предложения в долгосрочном периоде (классическая модель) имеет вертикальную форму на уровне потенциального продукта.',
+        ans: 'ano',
+        exp: 'Верно (Áno). В долгосрочном периоде цены и номинальные зарплаты гибки, и выпуск равен потенциальному ВВП.',
+        ref: 'Kapitola 3, str. 27'
+      },
+      {
+        sk: 'Autonómna spotreba predstavuje tú časť spotrebných výdavkov domácností, ktorá je nezávislá od výšky disponibilného dôchodku.',
+        ru: 'Автономное потребление представляет собой ту часть потребительских расходов домохозяйств, которая не зависит от величины располагаемого дохода.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Даже при нулевом доходе домохозяйства вынуждены покупать базовые товары (за счёт сбережений или займов).',
+        ref: 'Kapitola 4, str. 32'
+      },
+      {
+        sk: 'Krátke ekonomické cykly (Kitchinove cykly) trvajú spravidla 45 až 60 rokov a sú vyvolané zásadnými technologickými inováciami.',
+        ru: 'Короткие экономические циклы (циклы Китчина) длятся обычно 45–60 лет и вызваны крупными технологическими инновациями.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). 45–60 лет длятся длинные циклы КОНДРАТЬЕВА. Короткие циклы Китчина длятся 3–5 лет и связаны с движением товарных запасов.',
+        ref: 'Kapitola 5, str. 43–44'
+      },
+      {
+        sk: 'Peniaze sú tokovou veličinou, zatiaľ čo dôchodok je stavovou veličinou.',
+        ru: 'Деньги являются потоковой величиной, тогда как доход — величиной запаса.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Наоборот: деньги (peniaze) — величина запаса (stavová veličina на конкретный момент), а доход (dôchodok) — величина потока (toková veličina за период).',
+        ref: 'Kapitola 6, str. 50'
+      },
+      {
+        sk: 'Prirodzená miera nezamestnanosti sa v rovnovážnej trhovej ekonomike rovná nule.',
+        ru: 'Естественный уровень безработицы в равновесной рыночной экономике равен нулю.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Естественный уровень безработицы никогда не равен нулю (всегда существует фрикционная и структурная безработица).',
+        ref: 'Kapitola 7, str. 62'
+      },
+      {
+        sk: 'V dlhom období podľa teórie Phillipsovej krivky neexistuje vzťah (kompromis) medzi mierou inflácie a mierou nezamestnanosti.',
+        ru: 'В долгосрочном периоде согласно теории кривой Филлипса не существует взаимосвязи (компромисса) между инфляцией и безработицей.',
+        ans: 'ano',
+        exp: 'Верно (Áno). В долгосрочном периоде кривая Филлипса вертикальна на уровне естественной безработицы.',
+        ref: 'Kapitola 8, str. 72'
+      },
+      {
+        sk: 'Index mizérie (index biedy) sa vypočíta ako súčet miery inflácie a miery nezamestnanosti.',
+        ru: 'Индекс нищеты (index mizérie) рассчитывается как сумма уровня инфляции и уровня безработицы.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Index mizérie = miera inflácie + miera nezamestnanosti.',
+        ref: 'Kapitola 9, str. 76'
+      },
+      {
+        sk: 'Progresívne zdanenie dôchodkov a systém poistenia v nezamestnanosti patria medzi diskrétne opatrenia fiškálnej politiky.',
+        ru: 'Прогрессивное налогообложение доходов и система страхования по безработице относятся к дискреционным мерам фискальной политики.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Это ВСТРОЕННЫЕ (автоматические) стабилизаторы (zabudované stabilizátory), срабатывающие без новых законов.',
+        ref: 'Kapitola 10, str. 87–88'
+      },
+      {
+        sk: 'Vytláčací efekt (crowding-out effect) nastáva vtedy, keď nadmerné zadlžovanie štátu na finančnom trhu zvyšuje úrokovú mieru a obmedzuje súkromné investície.',
+        ru: 'Эффект вытеснения (crowding-out) возникает тогда, когда чрезмерные заимствования государства на финансовом рынке повышают ставку процента и сокращают частные инвестиции.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Госзаймы забирают сбережения с рынка, поднимают ставки и вытесняют частных инвесторов.',
+        ref: 'Kapitola 10, str. 87'
+      },
+      {
+        sk: 'Clo predstavuje netarifné opatrenie zahranično-obchodnej politiky, ktorým sa stanovuje maximálny množstevný limit dovozu.',
+        ru: 'Пошлина (clo) представляет собой нетарифную меру внешнеторговой политики, устанавливающую количественный лимит импорта.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Пошлина — ТАРИФНЫЙ инструмент (налог при пересечении границы). Количественный лимит — это квота (kvóta).',
+        ref: 'Kapitola 12, str. 104'
+      }
+    ],
+    abcd: [
+      {
+        sk: 'Kto je autorom diela Bohatstvo národov a pojmu neviditeľná ruka trhu?',
+        ru: 'Кто является автором труда «Богатство народов» и понятия «невидимая рука рынка»?',
+        opts: ['David Ricardo', 'John Maynard Keynes', 'Milton Friedman', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna — автор Адам Смит (Adam Smith).',
+        ref: 'Kapitola 1, str. 8'
+      },
+      {
+        sk: 'Ktorá z nasledujúcich položiek NIE JE zahrnutá vo výpočte HDP?',
+        ru: 'Какая из следующих позиций НЕ включается в расчёт ВВП?',
+        opts: ['Výdavky vlády na nákup nových vozidiel pre políciu', 'Pridaná hodnota vytvorená zahraničnou automobilkou na území SR', 'Predaj ojazdeného osobného automobilu medzi dvoma občanmi', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c). Подержанный автомобиль уже был учтён в ВВП в год своего производства и первой продажи.',
+        ref: 'Kapitola 2, str. 19'
+      },
+      {
+        sk: 'Rozdiel medzi skutočným produktom a potenciálnym produktom ekonomiky sa nazýva:',
+        ru: 'Разница между фактическим продуктом и потенциальным продуктом экономики называется:',
+        opts: ['Daňový klin', 'Produkčná medzera', 'Medzera úspor', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Produkčná medzera (разрыв выпуска / medzera HDP).',
+        ref: 'Kapitola 3, str. 27'
+      },
+      {
+        sk: 'Ak sú uvažované investície v ekonomike vyššie ako úspory, hovoríme o:',
+        ru: 'Если планируемые инвестиции в экономике превышают сбережения, мы говорим о:',
+        opts: ['Medzere úspor', 'Medzere investícií', 'Kapacitotvornom efekte', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Medzere investícií (инвестиционный разрыв; когда I < S — medzera úspor).',
+        ref: 'Kapitola 4, str. 34'
+      },
+      {
+        sk: 'Ktorý z uvedených nástrojov patrí medzi pasívne nástroje politiky trhu práce?',
+        ru: 'Какой из перечисленных инструментов относится к пассивным инструментам политики рынка труда?',
+        opts: ['Rekvalifikačné školenia pre nezamestnaných', 'Podpora nezamestnaných, ktorí chcú samostatne podnikať', 'Vyplácanie podpory (príspevku) v nezamestnanosti', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c). Выплата пособия по безработице и досрочный выход на пенсию — пассивные меры.',
+        ref: 'Kapitola 7, str. 64'
+      },
+      {
+        sk: 'Náklady podnikov spojené s častým prispôsobovaním a preceňovaním tovarov (tlač nových cenníkov a katalógov) počas inflácie sa nazývajú:',
+        ru: 'Издержки предприятий, связанные с частой сменой ценников и печатью новых каталогов во время инфляции, называются:',
+        opts: ['Náklady ošúchaných topánok', 'Náklady jedálneho lístku', 'Taxflácia', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Náklady jedálneho lístku («издержки меню»). Издержки стоптанных башмаков (a) связаны с частыми походами в банк.',
+        ref: 'Kapitola 8, str. 71'
+      },
+      {
+        sk: 'Hlavným a primárnym cieľom jednotnej menovej politiky Eurosystému (ECB a NBS) je:',
+        ru: 'Главной и первичной целью единой денежно-кредитной политики Евросистемы (ЕЦБ и NBS) является:',
+        opts: ['Maximalizácia zamestnanosti na úrovni 100 %', 'Udržiavanie cenovej stability (inflácia pod, ale v blízkosti 2 % v strednodobom horizonte)', 'Financovanie deficitu štátneho rozpočtu členských krajín', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Поддержание ценовой стабильности (инфляция вблизи 2 % в среднесрочной перспективе).',
+        ref: 'Kapitola 11, str. 94–95'
+      },
+      {
+        sk: 'Ktorý z nasledujúcich účtov NIE JE súčasťou platobnej bilancie krajiny?',
+        ru: 'Какой из следующих счетов НЕ является частью платёжного баланса страны?',
+        opts: ['Bežný účet', 'Kapitálový účet', 'Finančný účet', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna — все три счёта (текущий, капитальный и финансовый) составляют платёжный баланс.',
+        ref: 'Kapitola 12, str. 105'
+      },
+      {
+        sk: 'Krátkodobý vzťah medzi mierou nezamestnanosti a mierou mzdovej (cenovej) inflácie vyjadruje:',
+        ru: 'Краткосрочную зависимость между уровнем безработицы и темпом инфляции выражает:',
+        opts: ['Lafferova krivka', 'Beveridgeova krivka', 'Phillipsova krivka', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c) Phillipsova krivka.',
+        ref: 'Kapitola 8, str. 72'
+      },
+      {
+        sk: 'Krivka, ktorá zobrazuje závislosť daňových príjmov štátneho rozpočtu od výšky daňovej sadzby, sa nazýva:',
+        ru: 'Кривая, показывающая зависимость налоговых поступлений госбюджета от величины налоговой ставки, называется:',
+        opts: ['Lorenzova krivka', 'Lafferova krivka', 'Krivka produkčných možností', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Lafferova krivka.',
+        ref: 'Kapitola 10, str. 86'
+      }
+    ],
+    fill: [
+      {
+        sk: 'Hodnota najlepšej obetovanej príležitosti, ktorej sme sa vzdali pri výbere určitého statku alebo činnosti, sa nazýva .............................. náklady.',
+        ru: 'Стоимость наилучшей упущенной возможности, от которой мы отказались при выборе блага или деятельности, называется ... издержки.',
+        canonical: 'alternatívne',
+        accepted: ['alternativne'],
+        exp: 'Alternatívne náklady (náklady obetovanej príležitosti).',
+        ref: 'Kapitola 1, str. 12'
+      },
+      {
+        sk: 'Tri metódy merania HDP sú produkčná (výrobná) metóda, výdavková metóda a .............................. metóda.',
+        ru: 'Три метода измерения ВВП: производственный метод, метод по расходам и ... метод.',
+        canonical: 'dôchodková',
+        accepted: ['dochodkova'],
+        exp: 'Dôchodková metóda (распределительный / по доходам).',
+        ref: 'Kapitola 2, str. 20–21'
+      },
+      {
+        sk: 'Peniaze plnia v trhovej ekonomike tri základné funkcie: prostriedok výmeny, zúčtovacia jednotka a .............................. hodnoty.',
+        ru: 'Деньги выполняют в рыночной экономике три основные функции: средство обмена, расчётная единица и ... стоимости.',
+        canonical: 'uchovávateľ',
+        accepted: ['uchovavatel'],
+        exp: 'Uchovávateľ hodnoty (средство сбережения / накопления).',
+        ref: 'Kapitola 6, str. 52'
+      },
+      {
+        sk: 'Ak miera inflácie v krajine prekročí 1 000 % a dochádza k rozpadu peňažného systému, túto infláciu nazývame .............................. .',
+        ru: 'Если темп инфляции в стране превышает 1 000 % и происходит распад денежной системы, такую инфляцию мы называем ...',
+        canonical: 'hyperinflácia',
+        accepted: ['hyperinflacia'],
+        exp: 'Hyperinflácia (свыше 1 000 %).',
+        ref: 'Kapitola 8, str. 68'
+      },
+      {
+        sk: 'Grafická metóda hodnotenia účinnosti hospodárskej politiky prostredníctvom štyroch tradičných makroekonomických cieľov sa nazýva .............................. .',
+        ru: 'Графический метод оценки эффективности экономической политики через четыре традиционные цели называется ...',
+        canonical: 'magický štvoruholník',
+        accepted: ['magicky stvoruholnik'],
+        exp: 'Magický štvoruholník («магический четырёхугольник»).',
+        ref: 'Kapitola 9, str. 76'
+      },
+      {
+        sk: 'Teória medzinárodných menových vzťahov založená na zákone jednej ceny, podľa ktorej musí mať mena rovnakú kúpnu silu vo všetkých krajinách, sa nazýva teória .............................. kúpnej sily.',
+        ru: 'Теория международных валютных отношений, основанная на законе единой цены, называется теория ... покупательной способности.',
+        canonical: 'parity',
+        accepted: ['parity'],
+        exp: 'Teória parity kúpnej sily (паритет покупательной способности, ППС).',
+        ref: 'Kapitola 12, str. 108'
+      },
+      {
+        sk: 'Na Slovensku vykazujú mieru nezamestnanosti dve inštitúcie: Ústredie práce, sociálnych vecí a rodiny (evidovaná nezamestnanosť) a .............................. SR (výberové zisťovanie).',
+        ru: 'В Словакии уровень безработицы публикуют два ведомства: ÚPSVaR и ... СР (выборочное обследование рабочей силы).',
+        canonical: 'Štatistický úrad',
+        accepted: ['statisticky urad', 'su sr', 'statisticky urad sr'],
+        exp: 'Štatistický úrad Slovenskej republiky (ŠÚ SR).',
+        ref: 'Kapitola 7, str. 61–62'
+      }
+    ],
+    calc: [
+      {
+        type: 'numeric',
+        sk: 'Index spotrebiteľských cien (CPI) dosiahol v prvom roku hodnotu 110,0 a v druhom roku vzrástol na 114,4. Vypočítajte mieru inflácie v druhom roku (v %).',
+        ru: 'Индекс потребительских цен (CPI) в первый год составил 110,0, а во второй год вырос до 114,4. Рассчитайте уровень инфляции во второй год (в %).',
+        fields: [
+          { label: 'Miera inflácie (%)', answer: 4.0, tol: 0.05 }
+        ],
+        exp: 'Miera inflácie = ((114,4 − 110,0) / 110,0) × 100 = (4,4 / 110,0) × 100 = 4,0 %.',
+        ref: 'Kapitola 8, str. 74'
+      },
+      {
+        type: 'numeric',
+        sk: 'Klient vložil do komerčnej banky prvotný depozit vo výške 5 000 €. Povinný rezervný koeficient (PMR) je 20 %. Vypočítajte celkovú sumu depozitov (v €) a sumu nových depozitov/úverov (v €), ktoré vzniknú v bankovom systéme.',
+        ru: 'Клиент внёс в коммерческий банк первоначальный депозит 5 000 €. Норма обязательных резервов (PMR) равна 20 %. Рассчитайте общую сумму депозитов (€) и сумму новых депозитов/кредитов (€) в банковской системе.',
+        fields: [
+          { label: 'Celkové depozity (€)', answer: 25000, tol: 1 },
+          { label: 'Nové depozity / úvery (€)', answer: 20000, tol: 1 }
+        ],
+        exp: 'Peňažný multiplikátor m = 1 / 0,20 = 5. Celkové depozity = 5 000 × 5 = 25 000 €. Nové depozity (úvery) = 25 000 − 5 000 = 20 000 €.',
+        ref: 'Kapitola 6, str. 55'
+      },
+      {
+        type: 'open',
+        sk: 'Uveďte aspoň 3 dôvody, prečo HDP nie je dokonalým ukazovateľom ekonomického blahobytu spoločnosti, a uveďte názov alternatívneho ukazovateľa, ktorý tieto nedostatky koriguje.',
+        ru: 'Укажите минимум 3 причины, почему ВВП не является идеальным показателем благосостояния общества, и назовите альтернативный показатель.',
+        rubric: 'HDP nezahŕňa: 1) prácu a statky produkované v domácnosti (netrhová produkcia), 2) tieňovú/šedú ekonomiku, 3) hodnotu voľného času, rast kvality tovarov ani negatívne externality (znečistenie). Alternatívny ukazovateľ: Čistý ekonomický blahobyt (NEW) alebo Index ľudského rozvoja (HDI).',
+        ref: 'Kapitola 2, str. 22'
+      }
+    ]
+  },
+
+  varC: {
+    id: 'varC',
+    shortName: 'Variant C',
+    tag: 'Вариант C',
+    title: 'Skúškový test — Variant C (Rovnováha AD-AS a obchod)',
+    subtitle: 'Пробный вариант №3 • Задачи из учебника (равновесие AD=AS и Рикардо) • max. 35 bodov',
+    yn: [
+      {
+        sk: 'Verejné statky sa vyznačujú nedeliteľnosťou a nie je možné presne určiť, koľko daného statku spotrebuje jednotlivec.',
+        ru: 'Общественные блага характеризуются неделимостью, и невозможно точно определить, сколько данного блага потребляет отдельный человек.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Общественные блага (например, национальная оборона) обладают свойствами неисключаемости и несоперничества в потреблении.',
+        ref: 'Kapitola 1, str. 11; Kapitola 9, str. 79'
+      },
+      {
+        sk: 'Ak sa kombinácia vyrobených statkov nachádza pod krivkou produkčných možností, hovoríme o efektívnej ekonomike.',
+        ru: 'Если комбинация производимых благ находится под кривой производственных возможностей (КПВ), мы говорим об эффективной экономике.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Точка ПОД кривой означает недоиспользование ресурсов — НЕЭФФЕКТИВНУЮ экономику. Эффективная экономика находится непосредственно НА кривой.',
+        ref: 'Kapitola 1, str. 13'
+      },
+      {
+        sk: 'Pri výdavkovej metóde merania HDP sčítavame hrubé mzdy, hrubé zisky, úroky, renty a nepriame dane.',
+        ru: 'При расходном методе расчёта ВВП мы суммируем валовую зарплату, валовую прибыль, проценты, ренту и косвенные налоги.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Это ДОХОДНЫЙ метод (dôchodková metóda). Расходный метод: HDP = C + I + G + NX.',
+        ref: 'Kapitola 2, str. 21'
+      },
+      {
+        sk: 'Zvýšenie očakávanej inflácie vedie k poklesu súčasného agregátneho dopytu, pretože domácnosti odkladajú nákupy na neskôr.',
+        ru: 'Рост ожидаемой инфляции ведёт к снижению текущего совокупного спроса, так как домохозяйства откладывают покупки на потом.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Ожидая будущий рост цен, люди стремятся купить товары СЕЙЧАС и избавиться от дешевеющих денег, поэтому текущий AD РАСТЁТ.',
+        ref: 'Kapitola 3, str. 26'
+      },
+      {
+        sk: 'Súčet čistých investícií a obnovovacích investícií predstavuje hrubé investície.',
+        ru: 'Сумма чистых инвестиций и восстановительных инвестиций (амортизации) представляет собой валовые инвестиции.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Hrubé investície = čisté investície + obnovovacie investície.',
+        ref: 'Kapitola 4, str. 34'
+      },
+      {
+        sk: 'O raste životnej úrovne obyvateľov môžeme hovoriť vtedy, ak je tempo rastu reálneho HDP na obyvateľa vyššie ako tempo rastu počtu obyvateľov.',
+        ru: 'О росте уровня жизни населения можно говорить тогда, когда темп роста реального ВВП выше темпа роста численности населения.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Уровень жизни определяется реальным ВВП на душу населения.',
+        ref: 'Kapitola 5, str. 40'
+      },
+      {
+        sk: 'Fiat peniaze (úradné peniaze) majú vysokú vnútornú hodnotu, ktorá je krytá zásobami zlata v centrálnej banke.',
+        ru: 'Фиатные (декретные) деньги обладают высокой внутренней стоимостью, обеспеченной запасами золота в ЦБ.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Фиатные деньги (современные банкноты и монеты) не имеют внутренней товарной стоимости и не размениваются на золото — их ценность установлена законом.',
+        ref: 'Kapitola 6, str. 51'
+      },
+      {
+        sk: 'Za dlhodobú nezamestnanosť sa považuje nezamestnanosť, ktorá trvá dlhšie ako 6 mesiacov.',
+        ru: 'Долгосрочной безработицей считается безработица, длящаяся более 6 месяцев.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Долгосрочной считается безработица, длящаяся более 1 ГОДА (dlhšie ako rok).',
+        ref: 'Kapitola 7, str. 60'
+      },
+      {
+        sk: 'V období nečakanej vysokej inflácie veritelia získavajú a dlžníci strácajú.',
+        ru: 'В период неожиданно высокой инфляции кредиторы выигрывают, а должники проигрывают.',
+        ans: 'nie',
+        exp: 'Неверно (Nie). Наоборот: должники (dlžníci) выигрывают, возвращая долг обесценившимися деньгами, а кредиторы (veritelia) теряют.',
+        ref: 'Kapitola 8, str. 70–71'
+      },
+      {
+        sk: 'Znečisťovanie životného prostredia podnikom bez kompenzácie postihnutým subjektom je príkladom negatívnej externality.',
+        ru: 'Загрязнение окружающей среды предприятием без компенсации пострадавшим лицам является примером отрицательной экстерналии.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Классический пример отрицательного внешнего эффекта (negatívna externalita).',
+        ref: 'Kapitola 9, str. 80'
+      },
+      {
+        sk: 'Monetizácia deficitu štátneho rozpočtu spočíva v predaji vládnych dlhopisov centrálnej banke, čo zvyšuje peňažnú bázu a má inflačný vplyv.',
+        ru: 'Монетизация дефицита госбюджета заключается в продаже гособлигаций центральному банку, что увеличивает денежную базу и создаёт инфляционный эффект.',
+        ans: 'ano',
+        exp: 'Верно (Áno). Из-за сильного инфляционного риска этот способ считается наименее желательным (и запрещён в ЕС).',
+        ref: 'Kapitola 10, str. 86'
+      },
+      {
+        sk: 'Ak je svetová cena určitého statku nižšia ako domáca cena v uzavretej ekonomike, domáca krajina sa po otvorení trhu stane dovozcom (importérom) tohto statku.',
+        ru: 'Если мировая цена определённого блага ниже внутренней цены в закрытой экономике, после открытия рынка страна станет импортёром этого блага.',
+        ans: 'ano',
+        exp: 'Верно (Áno). За рубежом товар дешевле, поэтому стране выгоднее его импортировать.',
+        ref: 'Kapitola 12, str. 101–102'
+      }
+    ],
+    abcd: [
+      {
+        sk: 'Ktorý ekonomický smer vznikol v 18. storočí vo Francúzsku ako reakcia na merkantilizmus a za hlavný zdroj bohatstva krajiny pokladal pôdu a poľnohospodársku výrobu?',
+        ru: 'Какое экономическое течение возникло в XVIII веке во Франции как реакция на меркантилизм и считало главным источником богатства землю и сельское хозяйство?',
+        opts: ['Klasická ekonómia', 'Fyziokratizmus', 'Neoklasická ekonómia', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Fyziokratizmus (Франсуа Кенэ, Анн Тюрго).',
+        ref: 'Kapitola 1, str. 8'
+      },
+      {
+        sk: 'Zisky nemeckej automobilky vyrobené v závode na území Slovenskej republiky sa započítavajú do:',
+        ru: 'Прибыль немецкого автозавода, произведённая на заводе на территории Словацкой Республики, включается в:',
+        opts: ['Slovenského HNP a nemeckého HDP', 'Slovenského HDP a nemeckého HNP', 'Slovenského aj nemeckého HDP súčasne', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b). Произведено на территории СР → словацкий HDP; принадлежит немецкому капиталу → немецкий HNP.',
+        ref: 'Kapitola 2, str. 20'
+      },
+      {
+        sk: 'Makroekonomická rovnováha nastáva vtedy, keď:',
+        ru: 'Макроэкономическое равновесие наступает тогда, когда:',
+        opts: ['Množstvo dopytovaného reálneho HDP sa rovná množstvu ponúkaného reálneho HDP', 'Príjmy štátneho rozpočtu sa rovnajú výdavkom štátneho rozpočtu', 'Miera nezamestnanosti sa rovná nule', 'Žiadna z odpovedí nie je správna'],
+        ans: 0,
+        exp: 'Правильно a) В точке пересечения AD и AS (спрос на реальный ВВП равен предложению реального ВВП).',
+        ref: 'Kapitola 3, str. 28'
+      },
+      {
+        sk: 'Podľa Keynesovej teórie spotreby je spotreba domácností funkciou predovšetkým:',
+        ru: 'Согласно кейнсианской теории потребления, потребление домохозяйств является функцией прежде всего:',
+        opts: ['Úrokovej miery na termínovaných vkladoch', 'Bežného reálneho disponibilného dôchodku', 'Budúceho očakávaného dôchodku v starobe', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Текущего реального располагаемого дохода (bežný reálny disponibilný dôchodok).',
+        ref: 'Kapitola 4, str. 32'
+      },
+      {
+        sk: 'K recesii v ekonomike dochádza podľa makroekonomickej definície vtedy, keď reálny HDP klesne počas:',
+        ru: 'Рецессия в экономике наступает по макроэкономическому определению тогда, когда реальный ВВП снижается в течение:',
+        opts: ['Jedného kalendárneho mesiaca', 'Dvoch po sebe nasledujúcich štvrťrokov (kvartálov)', 'Piatich po sebe nasledujúcich rokov', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Двух последовательных кварталов (dvoch po sebe nasledujúcich kvartálov).',
+        ref: 'Kapitola 5, str. 43'
+      },
+      {
+        sk: 'Ktorý z nasledujúcich motívov NEPATRÍ medzi tri Keynesove motívy preferencie likvidity (držby peňazí)?',
+        ru: 'Какой из следующих мотивов НЕ относится к трём кейнсианским мотивам предпочтения ликвидности (спроса на деньги)?',
+        opts: ['Transakčný motív', 'Opatrnostný motív', 'Špekulatívny motív', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna — все три мотива (транзакционный, предосторожности, спекулятивный) выделены Кейнсом.',
+        ref: 'Kapitola 6, str. 54'
+      },
+      {
+        sk: 'Grafický vzťah medzi mierou voľných pracovných miest a mierou nezamestnanosti popisuje:',
+        ru: 'Графическую зависимость между уровнем вакансий и уровнем безработицы описывает:',
+        opts: ['Phillipsova krivka', 'Lafferova krivka', 'Beveridgeova krivka', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c) Beveridgeova krivka (кривая Бевериджа).',
+        ref: 'Kapitola 7, str. 62'
+      },
+      {
+        sk: 'Súhrnný cenový index, ktorý na rozdiel od spotrebiteľského koša zachytáva ceny všetkých komponentov HDP (C, I, G, NX), sa nazýva:',
+        ru: 'Сводный ценовой индекс, который охватывает цены всех компонентов ВВП (C, I, G, NX), называется:',
+        opts: ['Index spotrebiteľských cien (CPI)', 'Index cien priemyselných výrobcov (PPI)', 'Jadrová inflácia', 'Žiadna z odpovedí nie je správna'],
+        ans: 3,
+        exp: 'Правильно d) Žiadna z odpovedí nie je správna — это ДЕФЛЯТОР ВВП (Deflátor HDP).',
+        ref: 'Kapitola 8, str. 69'
+      },
+      {
+        sk: 'Medzera medzi úrovňou hrubej mzdy a čistej mzdy, ktorá vzniká v dôsledku zdanenia príjmov a odvodov, sa označuje ako:',
+        ru: 'Разрыв между уровнем брутто-зарплаты и нетто-зарплаты из-за налогов и взносов обозначается как:',
+        opts: ['Daňová brzda rastu', 'Daňový klin', 'Vytláčací efekt', 'Žiadna z odpovedí nie je správna'],
+        ans: 1,
+        exp: 'Правильно b) Daňový klin («налоговый клин»).',
+        ref: 'Kapitola 10, str. 86'
+      },
+      {
+        sk: 'Rozdiel medzi príjmami banky z poskytnutých úverov a úrokmi, ktoré banka vypláca na prijaté vklady (hlavný zdroj zisku komerčnej banky), sa nazýva:',
+        ru: 'Разница между доходами банка от выданных кредитов и процентами, выплачиваемыми по депозитам, называется:',
+        opts: ['Povinná minimálna rezerva', 'Diskontná sadzba', 'Bankové rozpätie', 'Žiadna z odpovedí nie je správna'],
+        ans: 2,
+        exp: 'Правильно c) Bankové rozpätie (банковский спред / процентная маржа).',
+        ref: 'Kapitola 11, str. 94'
+      }
+    ],
+    fill: [
+      {
+        sk: 'Zakladateľom monetarizmu a autorom teórie permanentného dôchodku je americký ekonóm .............................. .',
+        ru: 'Основателем монетаризма и автором теории перманентного дохода является американский экономист ...',
+        canonical: 'Milton Friedman',
+        accepted: ['milton friedman', 'friedman', 'm friedman'],
+        exp: 'Milton Friedman (Милтон Фридман).',
+        ref: 'Kapitola 1, str. 9; Kapitola 6, str. 54'
+      },
+      {
+        sk: 'Pomer medzi spotrebou a dôchodkom (C / Y) sa nazýva priemerný .............................. k spotrebe.',
+        ru: 'Отношение потребления к доходу (C / Y) называется средняя ... к потреблению.',
+        canonical: 'sklon',
+        accepted: ['sklon', 'sklon k spotrebe'],
+        exp: 'Priemerný sklon k spotrebe (APC = C / Y).',
+        ref: 'Kapitola 4, str. 33'
+      },
+      {
+        sk: 'Rozdiel medzi príjmami a výdavkami štátneho rozpočtu sa nazýva .............................. štátneho rozpočtu.',
+        ru: 'Разница между доходами и расходами госбюджета называется ... государственного бюджета.',
+        canonical: 'saldo',
+        accepted: ['saldo', 'schodok'],
+        exp: 'Saldo štátneho rozpočtu (может быть aktívne — профицит, pasívne — дефицит, или vyrovnané).',
+        ref: 'Kapitola 10, str. 85'
+      },
+      {
+        sk: 'Množstevné obmedzenie dovozu, ktoré stanovuje maximálny povolený objem dovážaného tovaru, sa v zahranično-obchodnej politike nazýva .............................. .',
+        ru: 'Количественное ограничение импорта, устанавливающее максимальный разрешённый объём ввозимого товара, называется ...',
+        canonical: 'kvóta',
+        accepted: ['kvota', 'dovozna kvota'],
+        exp: 'Kvóta (импортная квота — нетарифный инструмент).',
+        ref: 'Kapitola 12, str. 104'
+      },
+      {
+        sk: 'Systém menových kurzov, v ktorom je pružnosť kurzu riadená pomocou intervencií centrálnej banky na devízovom trhu, sa nazýva riadený .............................. .',
+        ru: 'Система валютных курсов, в которой гибкость курса регулируется интервенциями ЦБ на валютном рынке, называется управляемый ...',
+        canonical: 'floating',
+        accepted: ['floating'],
+        exp: 'Riadený floating (управляемое плавание курса).',
+        ref: 'Kapitola 12, str. 108–109'
+      },
+      {
+        sk: 'Vedľajší efekt ekonomickej činnosti subjektu na strane výroby alebo spotreby, ktorý neprechádza trhom a prináša iným subjektom nekompenzovaný úžitok alebo ujmu, sa nazýva .............................. .',
+        ru: 'Побочный эффект экономической деятельности на стороне производства или потребления, не проходящий через рынок и приносящий другим некомпенсированную выгоду или ущерб, называется ...',
+        canonical: 'externalita',
+        accepted: ['externalita'],
+        exp: 'Externalita (внешний эффект — положительный или отрицательный).',
+        ref: 'Kapitola 9, str. 80'
+      },
+      {
+        sk: 'Pri výpočte HDP uplatňujeme územný princíp, zatiaľ čo pri výpočte HNP uplatňujeme .............................. princíp.',
+        ru: 'При расчёте ВВП применяется территориальный принцип, тогда как при расчёте ВНП применяется ... принцип.',
+        canonical: 'národný',
+        accepted: ['narodny'],
+        exp: 'Národný princíp (национальный принцип).',
+        ref: 'Kapitola 2, str. 19'
+      }
+    ],
+    calc: [
+      {
+        type: 'numeric',
+        sk: 'Krivka agregátneho dopytu je daná rovnicou AD: P = −1,5 × Y + 9,5 a krivka agregátnej ponuky rovnicou AS: P = 1,5 × Y − 5,5. Vypočítajte rovnovážny produkt (Y) a rovnovážnu cenovú hladinu (P). (Úloha z učebnice, str. 30)',
+        ru: 'Кривая AD задана уравнением P = −1,5 × Y + 9,5, а кривая AS уравнением P = 1,5 × Y − 5,5. Вычислите равновесный продукт (Y) и равновесный уровень цен (P).',
+        fields: [
+          { label: 'Rovnovážny produkt (Y)', answer: 5, tol: 0.05 },
+          { label: 'Rovnovážna cenová hladina (P)', answer: 2, tol: 0.05 }
+        ],
+        exp: 'V rovnováhe AD = AS: −1,5Y + 9,5 = 1,5Y − 5,5 ⇒ 3Y = 15 ⇒ Y = 5. Dosadíme do rovnice: P = 1,5 × 5 − 5,5 = 7,5 − 5,5 = 2.',
+        ref: 'Kapitola 3, str. 30'
+      },
+      {
+        type: 'numeric',
+        sk: 'Krajina 1 vyrobí statok A za 200 jednotiek nákladov a statok B za 40 jednotiek. Krajina 2 vyrobí statok A za 2 000 jednotiek a statok B za 200 jednotiek. Vypočítajte relatívnu cenu statku A (vyjadrenú v jednotkách statku B) v Krajine 1 a v Krajine 2. (Úloha z učebnice, str. 111)',
+        ru: 'Страна 1 производит благо A за 200 ед. затрат и благо B за 40 ед. Страна 2 производит благо A за 2 000 ед. и благо B за 200 ед. Вычислите относительную цену блага A (в единицах блага B) в Стране 1 и Стране 2.',
+        fields: [
+          { label: 'Relatívna cena A v Krajine 1 (jednotiek B)', answer: 5, tol: 0.05 },
+          { label: 'Relatívna cena A v Krajine 2 (jednotiek B)', answer: 10, tol: 0.05 }
+        ],
+        exp: 'Relatívna cena A = Náklady A / Náklady B. Krajina 1: 200 / 40 = 5 jednotiek B. Krajina 2: 2000 / 200 = 10 jednotiek B. Krajina 1 má absolútnu výhodu pri oboch statkoch aj komparatívnu výhodu pri statku A (5 < 10).',
+        ref: 'Kapitola 12, str. 103, 111'
+      },
+      {
+        type: 'open',
+        sk: 'Vysvetlite rozdiel medzi expanzívnou a reštriktívnou fiškálnou politikou (ako sa menia vládne výdavky a dane a aký je vplyv na agregátny dopyt).',
+        ru: 'Объясните разницу между экспансивной и рестриктивной фискальной политикой (как меняются госрасходы и налоги и как это влияет на AD).',
+        rubric: 'Expanzívna fiškálna politika sa používa v recesii: vláda zvyšuje vládne výdavky (G) a/alebo znižuje dane (T), čím stimuluje rast agregátneho dopytu (AD), HDP a zamestnanosti. Reštriktívna fiškálna politika sa používa pri prehriatí ekonomiky/inflácii: vláda znižuje vládne výdavky (G) a/alebo zvyšuje dane (T), čím tlmí agregátny dopyt (AD) a cenovú hladinu.',
+        ref: 'Kapitola 10, str. 82'
+      }
+    ]
+  }
+};
+
+// State
+let currentVariantId = 'orig';
+let currentSection = 'all'; // 'all', 'yn', 'abcd', 'fill', 'calc'
+let currentMode = 'train'; // 'train' | 'exam'
+let userAnswers = {};
+let checkedQuestions = {};
+let examSubmitted = false;
+let timerSeconds = 45 * 60;
+let timerInterval = null;
+
+function initStateForVariant(varId) {
+  userAnswers = {};
+  checkedQuestions = {};
+  examSubmitted = false;
+  document.getElementById('resultBanner').classList.remove('visible');
+  resetTimer();
+}
+
+function normalizeStr(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function getAllItems(variant) {
+  const list = [];
+  variant.yn.forEach((item, idx) => list.push({ sec: 'yn', secIdx: idx, globalIdx: list.length + 1, pts: 1, data: item }));
+  variant.abcd.forEach((item, idx) => list.push({ sec: 'abcd', secIdx: idx, globalIdx: list.length + 1, pts: 1, data: item }));
+  variant.fill.forEach((item, idx) => list.push({ sec: 'fill', secIdx: idx, globalIdx: list.length + 1, pts: 1, data: item }));
+  variant.calc.forEach((item, idx) => list.push({ sec: 'calc', secIdx: idx, globalIdx: list.length + 1, pts: 2, data: item }));
+  return list;
+}
+
+function isItemAnswered(item) {
+  const key = `${item.sec}_${item.secIdx}`;
+  const val = userAnswers[key];
+  if (item.sec === 'yn') return val === 'ano' || val === 'nie';
+  if (item.sec === 'abcd') return typeof val === 'number';
+  if (item.sec === 'fill') return typeof val === 'string' && val.trim().length > 0;
+  if (item.sec === 'calc') {
+    if (item.data.type === 'numeric') {
+      if (!Array.isArray(val)) return false;
+      return item.data.fields.every((_, i) => val[i] !== undefined && String(val[i]).trim() !== '');
+    } else {
+      return typeof val === 'string' && val.trim().length > 0;
+    }
+  }
+  return false;
+}
+
+function evaluateItem(item) {
+  const key = `${item.sec}_${item.secIdx}`;
+  const val = userAnswers[key];
+  if (item.sec === 'yn') {
+    const ok = val === item.data.ans;
+    return { status: ok ? 'correct' : 'incorrect', earned: ok ? 1 : 0 };
+  }
+  if (item.sec === 'abcd') {
+    const ok = val === item.data.ans;
+    return { status: ok ? 'correct' : 'incorrect', earned: ok ? 1 : 0 };
+  }
+  if (item.sec === 'fill') {
+    const norm = normalizeStr(val);
+    const ok = norm.length > 0 && item.data.accepted.some(acc => norm === acc || norm.includes(acc));
+    return { status: ok ? 'correct' : 'incorrect', earned: ok ? 1 : 0 };
+  }
+  if (item.sec === 'calc') {
+    if (item.data.type === 'numeric') {
+      const arr = Array.isArray(val) ? val : [];
+      let matchedFields = 0;
+      item.data.fields.forEach((f, i) => {
+        const parsed = parseFloat(String(arr[i] || '').replace(',', '.').replace(/\s+/g, ''));
+        if (!isNaN(parsed) && Math.abs(parsed - f.answer) <= f.tol) {
+          matchedFields++;
+        }
+      });
+      const totalFields = item.data.fields.length;
+      const earned = Math.round((matchedFields / totalFields) * 2 * 10) / 10;
+      const status = matchedFields === totalFields ? 'correct' : (matchedFields > 0 ? 'partial' : 'incorrect');
+      return { status, earned };
+    } else {
+      const hasText = typeof val === 'string' && val.trim().length >= 8;
+      return { status: hasText ? 'info' : 'incorrect', earned: hasText ? 2 : 0 };
+    }
+  }
+  return { status: 'incorrect', earned: 0 };
+}
+
+function renderSidebar() {
+  const variantList = document.getElementById('variantList');
+  variantList.innerHTML = Object.values(EXAM_VARIANTS).map(v => `
+    <button type="button" class="variant-btn ${v.id === currentVariantId ? 'active' : ''}" onclick="selectVariant('${v.id}')">
+      <div class="variant-btn-top">
+        <span>${v.shortName}</span>
+        <span class="variant-tag">${v.tag}</span>
+      </div>
+      <div class="variant-desc">${v.subtitle.split('•')[0].trim()}</div>
+    </button>
+  `).join('');
+
+  const variant = EXAM_VARIANTS[currentVariantId];
+  const all = getAllItems(variant);
+  const countBy = (sec) => {
+    const sub = sec === 'all' ? all : all.filter(x => x.sec === sec);
+    const ansCount = sub.filter(isItemAnswered).length;
+    return `${ansCount}/${sub.length}`;
+  };
+
+  const sections = [
+    { id: 'all', label: 'Všetky časti (Все)', badge: countBy('all') },
+    { id: 'yn', label: 'I. Áno / Nie (12 b.)', badge: countBy('yn') },
+    { id: 'abcd', label: 'II. Test ABCD (10 b.)', badge: countBy('abcd') },
+    { id: 'fill', label: 'III. Doplňte pojmy (7 b.)', badge: countBy('fill') },
+    { id: 'calc', label: 'IV. Príklady (6 b.)', badge: countBy('calc') }
+  ];
+
+  document.getElementById('sectionNav').innerHTML = sections.map(s => `
+    <button type="button" class="sec-btn ${s.id === currentSection ? 'active' : ''}" onclick="selectSection('${s.id}')">
+      <span>${s.label}</span>
+      <span class="sec-count">${s.badge}</span>
+    </button>
+  `).join('');
+
+  // Navigator dots
+  const answeredTotal = all.filter(isItemAnswered).length;
+  document.getElementById('navAnsweredLabel').textContent = `${answeredTotal} / ${all.length}`;
+  document.getElementById('progressText').textContent = `${answeredTotal} / ${all.length}`;
+  document.getElementById('progressFill').style.width = `${(answeredTotal / all.length) * 100}%`;
+
+  document.getElementById('qGrid').innerHTML = all.map(item => {
+    const key = `${item.sec}_${item.secIdx}`;
+    let cls = '';
+    if (examSubmitted || checkedQuestions[key]) {
+      const res = evaluateItem(item);
+      cls = res.status === 'correct' || res.status === 'info' ? 'correct' : 'incorrect';
+    } else if (isItemAnswered(item)) {
+      cls = 'answered';
+    }
+    return `<button type="button" class="q-dot ${cls}" onclick="jumpToQuestion('${item.sec}', '${key}')" title="Otázka ${item.globalIdx}">${item.globalIdx}</button>`;
+  }).join('');
+}
+
+function renderQuestions() {
+  const variant = EXAM_VARIANTS[currentVariantId];
+  document.getElementById('activeVariantTitle').textContent = variant.title;
+  document.getElementById('activeVariantSub').textContent = variant.subtitle;
+
+  const all = getAllItems(variant);
+  const host = document.getElementById('questionsHost');
+  let html = '';
+
+  const secMeta = {
+    yn: {
+      title: 'I. Určte, či je dané tvrdenie správne alebo nie (12 × 1 b. = 12 bodov)',
+      desc: 'Zakrúžkujte správnu možnosť áno alebo nie.'
+    },
+    abcd: {
+      title: 'II. Spomedzi možností vyberte správnu odpoveď! (10 × 1 b. = 10 bodov)',
+      desc: 'Vždy je správna práve jedna odpoveď (pozor na možnosť d) Žiadna z odpovedí nie je správna).'
+    },
+    fill: {
+      title: 'III. Doplňte chýbajúce ekonomické pojmy! (7 × 1 b. = 7 bodov)',
+      desc: 'Можете писать по-словацки с диакритикой или без неё — проверка распознает оба варианта.'
+    },
+    calc: {
+      title: 'IV. Praktické príklady a otvorená otázka (3 × 2 b. = 6 bodov)',
+      desc: 'Примеры из контрольных вопросов учебника М. Левицкого (2023).'
+    }
+  };
+
+  const sectionsToRender = currentSection === 'all' ? ['yn', 'abcd', 'fill', 'calc'] : [currentSection];
+
+  sectionsToRender.forEach(sec => {
+    html += `
+      <div class="section-card-header">
+        <h3>${secMeta[sec].title}</h3>
+        <p>${secMeta[sec].desc}</p>
+      </div>
+    `;
+
+    const items = all.filter(x => x.sec === sec);
+    items.forEach(item => {
+      const key = `${item.sec}_${item.secIdx}`;
+      const isChecked = examSubmitted || !!checkedQuestions[key];
+      let cardStateClass = '';
+      let fbHtml = '';
+
+      if (isChecked) {
+        const res = evaluateItem(item);
+        if (res.status === 'correct') {
+          cardStateClass = 'state-correct';
+          fbHtml = `<div class="feedback-box fb-ok visible"><strong>✓ Správne!</strong> ${item.data.exp}<br><span class="page-ref">📚 ${item.data.ref}</span></div>`;
+        } else if (res.status === 'partial') {
+          cardStateClass = 'state-incorrect';
+          fbHtml = `<div class="feedback-box fb-info visible"><strong>◑ Čiastočne správne (${res.earned} / 2 b.).</strong> ${item.data.exp}<br><span class="page-ref">📚 ${item.data.ref}</span></div>`;
+        } else if (res.status === 'info') {
+          cardStateClass = 'state-correct';
+          fbHtml = `<div class="feedback-box fb-info visible"><strong>Vzorová odpoveď (Эталонный ответ для самопроверки):</strong><br>${item.data.rubric}<br><span class="page-ref">📚 ${item.data.ref}</span></div>`;
+        } else {
+          cardStateClass = 'state-incorrect';
+          const extra = item.data.rubric ? `<br><strong>Vzorová odpoveď:</strong> ${item.data.rubric}` : '';
+          fbHtml = `<div class="feedback-box fb-err visible"><strong>✕ Nesprávne.</strong> ${item.data.exp || ''}${extra}<br><span class="page-ref">📚 ${item.data.ref}</span></div>`;
+        }
+      }
+
+      let bodyHtml = '';
+      if (sec === 'yn') {
+        const cur = userAnswers[key];
+        bodyHtml = `
+          <div class="yn-group">
+            <button type="button" class="yn-btn ${cur === 'ano' ? 'selected' : ''}" onclick="answerYN('${key}', 'ano')">áno</button>
+            <button type="button" class="yn-btn ${cur === 'nie' ? 'selected' : ''}" onclick="answerYN('${key}', 'nie')">nie</button>
+          </div>
+        `;
+      } else if (sec === 'abcd') {
+        const cur = userAnswers[key];
+        const letters = ['a)', 'b)', 'c)', 'd)'];
+        bodyHtml = `<div class="abcd-list">` + item.data.opts.map((optText, oIdx) => {
+          let optCls = cur === oIdx ? 'selected' : '';
+          if (isChecked) {
+            if (oIdx === item.data.ans) optCls = 'opt-correct';
+            else if (cur === oIdx && cur !== item.data.ans) optCls = 'opt-wrong';
+          }
+          return `
+            <div class="abcd-opt ${optCls}" onclick="answerABCD('${key}', ${oIdx})">
+              <span class="abcd-letter">${letters[oIdx]}</span>
+              <span>${optText}</span>
+            </div>
+          `;
+        }).join('') + `</div>`;
+      } else if (sec === 'fill') {
+        const cur = userAnswers[key] || '';
+        bodyHtml = `
+          <div class="fill-row">
+            <input type="text" class="text-input" placeholder="Zadajte pojem (по-словацки)..." value="${escapeHtml(cur)}" oninput="answerFill('${key}', this.value)">
+            ${isChecked ? `<span style="font-size:13px; font-weight:700; color:var(--ukf-green-dark);">Správne: ${item.data.canonical}</span>` : ''}
+          </div>
+        `;
+      } else if (sec === 'calc') {
+        if (item.data.type === 'numeric') {
+          const arr = Array.isArray(userAnswers[key]) ? userAnswers[key] : [];
+          bodyHtml = `<div class="calc-grid">` + item.data.fields.map((f, fIdx) => `
+            <div class="calc-field">
+              <label>${f.label}</label>
+              <input type="text" inputmode="decimal" class="text-input" placeholder="Napr. ${String(f.answer).replace('.', ',')}" value="${escapeHtml(arr[fIdx] || '')}" oninput="answerCalcNum('${key}', ${fIdx}, this.value)">
+            </div>
+          `).join('') + `</div>`;
+        } else {
+          const cur = userAnswers[key] || '';
+          bodyHtml = `
+            <textarea class="open-textarea" placeholder="Napíšte stručné vysvetlenie (можно по-словацки или по-русски)..." oninput="answerFill('${key}', this.value)">${escapeHtml(cur)}</textarea>
+          `;
+        }
+      }
+
+      const miniBtnHtml = (currentMode === 'train' && !examSubmitted)
+        ? `<div class="q-footer"><button type="button" class="btn-mini-check" onclick="checkSingle('${key}')">Skontrolovať otázku (Проверить)</button></div>`
+        : '';
+
+      html += `
+        <article class="q-card ${cardStateClass}" id="card_${key}">
+          <div class="q-head">
+            <p class="q-text"><span class="q-num-badge">#${item.globalIdx}</span> ${item.data.sk}</p>
+            <span class="q-pts">${item.pts} b.</span>
+          </div>
+          <div class="ru-translation">${item.data.ru}</div>
+          ${bodyHtml}
+          ${miniBtnHtml}
+          ${fbHtml}
+        </article>
+      `;
+    });
+  });
+
+  host.innerHTML = html;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Handlers
+function selectVariant(varId) {
+  currentVariantId = varId;
+  initStateForVariant(varId);
+  renderSidebar();
+  renderQuestions();
+  toggleSidebar(false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectSection(secId) {
+  currentSection = secId;
+  renderSidebar();
+  renderQuestions();
+  toggleSidebar(false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('modeTrainBtn').classList.toggle('active', mode === 'train');
+  document.getElementById('modeExamBtn').classList.toggle('active', mode === 'exam');
+
+  const timerPill = document.getElementById('timerPill');
+  if (mode === 'exam') {
+    timerPill.style.display = 'flex';
+    startTimer();
+  } else {
+    timerPill.style.display = 'none';
+    stopTimer();
+  }
+  renderQuestions();
+}
+
+function toggleRu(show) {
+  document.body.classList.toggle('show-ru', show);
+}
+
+function toggleSidebar(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('sidebarBackdrop').classList.toggle('open', open);
+}
+
+function jumpToQuestion(sec, key) {
+  if (currentSection !== 'all' && currentSection !== sec) {
+    currentSection = 'all';
+    renderSidebar();
+    renderQuestions();
+  }
+  toggleSidebar(false);
+  const el = document.getElementById(`card_${key}`);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function answerYN(key, val) {
+  userAnswers[key] = val;
+  renderSidebar();
+  renderQuestions();
+}
+
+function answerABCD(key, idx) {
+  userAnswers[key] = idx;
+  renderSidebar();
+  renderQuestions();
+}
+
+function answerFill(key, val) {
+  userAnswers[key] = val;
+  renderSidebar();
+}
+
+function answerCalcNum(key, fieldIdx, val) {
+  if (!Array.isArray(userAnswers[key])) userAnswers[key] = [];
+  userAnswers[key][fieldIdx] = val;
+  renderSidebar();
+}
+
+function checkSingle(key) {
+  checkedQuestions[key] = true;
+  renderSidebar();
+  renderQuestions();
+}
+
+function gradeAll() {
+  examSubmitted = true;
+  stopTimer();
+  const variant = EXAM_VARIANTS[currentVariantId];
+  const all = getAllItems(variant);
+
+  let totalEarned = 0;
+  const maxPoints = 35;
+  all.forEach(item => {
+    const res = evaluateItem(item);
+    totalEarned += res.earned;
+  });
+
+  totalEarned = Math.round(totalEarned * 10) / 10;
+  const pct = Math.round((totalEarned / maxPoints) * 100);
+
+  let grade = 'FX';
+  if (pct >= 93) grade = 'A';
+  else if (pct >= 85) grade = 'B';
+  else if (pct >= 77) grade = 'C';
+  else if (pct >= 69) grade = 'D';
+  else if (pct >= 60) grade = 'E';
+
+  const passed = pct >= 60;
+  const badge = document.getElementById('passStatusBadge');
+  badge.textContent = passed ? '✓ Skúška úspešná (Зачёт / Сдано)' : '✕ Nedostatočný počet bodov (Не сдано, < 60 %)';
+  badge.style.background = passed ? 'var(--ok-bg)' : 'var(--err-bg)';
+  badge.style.color = passed ? 'var(--ok-text)' : 'var(--err-text)';
+
+  document.getElementById('resPoints').textContent = `${totalEarned} / ${maxPoints}`;
+  document.getElementById('resPercent').textContent = `${pct} %`;
+  document.getElementById('resGrade').textContent = grade;
+  document.getElementById('resultBanner').classList.add('visible');
+
+  renderSidebar();
+  renderQuestions();
+  toggleSidebar(false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetVariant() {
+  initStateForVariant(currentVariantId);
+  if (currentMode === 'exam') startTimer();
+  renderSidebar();
+  renderQuestions();
+  toggleSidebar(false);
+}
+
+// Timer functions
+function updateTimerDisplay() {
+  const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+  const s = String(timerSeconds % 60).padStart(2, '0');
+  document.getElementById('timerText').textContent = `${m}:${s}`;
+}
+
+function startTimer() {
+  stopTimer();
+  timerInterval = setInterval(() => {
+    if (timerSeconds > 0) {
+      timerSeconds--;
+      updateTimerDisplay();
+    } else {
+      stopTimer();
+      gradeAll();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function resetTimer() {
+  stopTimer();
+  timerSeconds = 45 * 60;
+  updateTimerDisplay();
+  if (currentMode === 'exam') startTimer();
+}
+
+// Boot
+renderSidebar();
+renderQuestions();
+</script>
+</body>
+</html>
